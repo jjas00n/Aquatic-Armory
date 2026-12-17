@@ -19,8 +19,8 @@ func _initialize() -> void:
 
 	_check(c.data.display_name == "황새치", "data 적용")
 	_check(is_equal_approx(c.health.max_health, 100.0), "최대 체력 100")
-	_check(c.get_collision_layer_value(3) and not c.get_collision_layer_value(2), "NPC 레이어 3")
-	_check(c.hurtbox.get_collision_layer_value(5), "허트박스 레이어 5")
+	_check(c.get_collision_layer_value(3) and not c.get_collision_layer_value(2), "적 몸통 = boss 레이어 3")
+	_check(c.hurtbox.get_collision_layer_value(6) and not c.hurtbox.get_collision_layer_value(5), "적 허트박스 = weakpoint 레이어 6")
 	_check(c.hurtbox.get_creature() == c, "허트박스 → 주인 생물")
 
 	c.hurtbox.receive_hit(30.0, null)

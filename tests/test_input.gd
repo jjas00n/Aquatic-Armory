@@ -6,10 +6,9 @@ const REQUIRED: Array[StringName] = [
 	&"swim_forward", &"swim_back", &"turn_left", &"turn_right",
 	&"dash", &"dodge", &"attack", &"aim", &"special", &"guard",
 	&"heal", &"lock_on", &"pause",
-	&"ascend", &"descend",  # 임시: P2-fix에서 제거
 ]
 ## 컨셉 전환으로 없어진 액션 — 남아 있으면 실패
-const REMOVED: Array[StringName] = [&"eat", &"toggle_view", &"strafe_left", &"strafe_right"]
+const REMOVED: Array[StringName] = [&"eat", &"toggle_view", &"strafe_left", &"strafe_right", &"ascend", &"descend"]
 
 
 func _initialize() -> void:

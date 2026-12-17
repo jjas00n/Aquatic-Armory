@@ -1,6 +1,6 @@
 class_name Creature
 extends CharacterBody3D
-## 모든 생물(플레이어·NPC)의 공통 몸통.
+## 모든 생물(플레이어·적 공통)의 공통 몸통.
 ## 움직임은 PlayerController / AIController가 담당하고, 여기는 데이터·컴포넌트 연결만 한다.
 ## 정면은 -Z (Godot 기본 forward).
 
@@ -9,10 +9,15 @@ signal damaged(amount: float, source: Node)
 
 const LAYER_WORLD: int = 1
 const LAYER_PLAYER: int = 2
-const LAYER_NPC: int = 3
+const LAYER_BOSS: int = 3
+const LAYER_PLAYER_HURTBOX: int = 5
+const LAYER_BOSS_WEAKPOINT: int = 6
+
+## 회피 무적 동안 몸이 빛나는 색
+const IFRAME_GLOW: Color = Color(0.8, 0.95, 1.0)
 
 @export var data: CreatureData
-## true면 player 레이어(2), false면 npc 레이어(3)
+## true면 player 몸통(2)·player hurtbox(5), false면 boss 몸통(3)·boss weakpoint(6)
 @export var is_player: bool = false:
 	set(value):
 		is_player = value
@@ -22,6 +27,7 @@ const LAYER_NPC: int = 3
 var weapon: WeaponBase = null
 
 @onready var health: HealthComponent = %HealthComponent
+@onready var stamina: StaminaComponent = %StaminaComponent
 @onready var motor: SwimMotor = %SwimMotor
 @onready var hurtbox: Hurtbox = %Hurtbox
 @onready var model: Node3D = %Model
@@ -29,6 +35,9 @@ var weapon: WeaponBase = null
 @onready var weapon_mount: Marker3D = %WeaponMount
 @onready var graybox_body: MeshInstance3D = %BodyMesh
 @onready var graybox_bill: MeshInstance3D = %BillMesh
+@onready var dodge_bubbles: CPUParticles3D = %DodgeBubbles
+
+var _body_material: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -40,11 +49,15 @@ func _ready() -> void:
 	_setup_model()
 	hurtbox.health = health
 	health.setup(data.max_health)
+	stamina.setup(data.max_stamina, data.stamina_regen, data.stamina_regen_delay)
 	health.damaged.connect(_on_health_damaged)
 	health.died.connect(_on_health_died)
 	_spawn_weapon()
 	_apply_size()
 	motor.setup(self)
+	motor.dodge_started.connect(_on_dodge_started)
+	motor.dodge_ended.connect(_on_dodge_ended)
+	motor.iframes_changed.connect(_on_iframes_changed)
 
 
 # --- 스탯 조회 --------------------------------------------------------------
@@ -76,11 +89,13 @@ func get_forward() -> Vector3:
 
 func _setup_collision_layers() -> void:
 	collision_layer = 0
-	set_collision_layer_value(LAYER_PLAYER if is_player else LAYER_NPC, true)
+	set_collision_layer_value(LAYER_PLAYER if is_player else LAYER_BOSS, true)
 	collision_mask = 0
 	set_collision_mask_value(LAYER_WORLD, true)
 	set_collision_mask_value(LAYER_PLAYER, true)
-	set_collision_mask_value(LAYER_NPC, true)
+	set_collision_mask_value(LAYER_BOSS, true)
+	if hurtbox != null:
+		hurtbox.set_layer(LAYER_PLAYER_HURTBOX if is_player else LAYER_BOSS_WEAKPOINT)
 
 
 func _setup_model() -> void:
@@ -89,9 +104,10 @@ func _setup_model() -> void:
 		graybox_bill.visible = false
 		model.add_child(data.model_scene.instantiate())
 	else:
-		var mat: StandardMaterial3D = StandardMaterial3D.new()
-		mat.albedo_color = data.body_color
-		graybox_body.material_override = mat
+		_body_material = StandardMaterial3D.new()
+		_body_material.albedo_color = data.body_color
+		_body_material.emission = IFRAME_GLOW
+		graybox_body.material_override = _body_material
 
 
 func _spawn_weapon() -> void:
@@ -120,3 +136,19 @@ func _on_health_damaged(amount: float, source: Node) -> void:
 
 func _on_health_died() -> void:
 	died.emit(self)
+
+
+# --- 회피 시각 피드백 ---------------------------------------------------------
+
+func _on_dodge_started(_direction: Vector3) -> void:
+	dodge_bubbles.restart()
+	dodge_bubbles.emitting = true
+
+
+func _on_dodge_ended() -> void:
+	dodge_bubbles.emitting = false
+
+
+func _on_iframes_changed(active: bool) -> void:
+	if _body_material != null:
+		_body_material.emission_enabled = active

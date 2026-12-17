@@ -23,26 +23,39 @@ extends Resource
 ## 선회 속도 (rad/s 기준 배율)
 @export var turn_speed: float = 3.0
 
-@export_group("Dash & Stamina")
+@export_group("Stamina")
+## 공용 스태미나 (대시·회피·공격·특수·가드가 같이 씀)
+@export var max_stamina: float = 100.0
+## 초당 회복량
+@export var stamina_regen: float = 40.0
+## 마지막으로 소모한 뒤 회복이 시작되기까지 (초)
+@export var stamina_regen_delay: float = 0.6
+
+@export_group("Dash")
+## Shift 누르는 동안 고속 수영 (무적 없음)
 @export var dash_speed: float = 25.0
 ## 대시 시작 비용 (이만큼 있어야 시작 가능)
 @export var dash_stamina_cost: float = 10.0
-## 대시 유지 중 초당 소모
-@export var dash_stamina_drain: float = 40.0
+## 대시 유지 중 초당 소모 (0이 되면 해제)
+@export var dash_stamina_drain: float = 15.0
 ## 한 번에 유지할 수 있는 최대 시간 (초). 떼면 그 전에 중단.
 @export var dash_max_duration: float = 1.5
 ## 대시가 끝난 뒤 다시 시작할 수 있을 때까지 (초)
 @export var dash_cooldown: float = 0.5
-@export var max_stamina: float = 100.0
-@export var stamina_regen: float = 20.0
+
+@export_group("Dodge")
+## Space: 입력 방향(없으면 뒤)으로 순간 돌진 + 무적
+@export var dodge_stamina_cost: float = 25.0
+@export var dodge_distance: float = 4.0
+## 돌진에 걸리는 시간 (초)
+@export var dodge_duration: float = 0.25
+## 무적 시간 (회피 시작부터, 초)
+@export var dodge_iframes: float = 0.2
+@export var dodge_cooldown: float = 0.35
+## 회피가 끝난 직후 남는 속도 (클수록 미끄러짐)
+@export var dodge_exit_speed: float = 3.0
 
 @export_group("Combat")
 ## WeaponBase를 상속한 무기 씬. WeaponMount 아래에 생성된다.
 @export var weapon_scene: PackedScene
 @export var base_attack: float = 10.0
-
-@export_group("Food")
-## 먹이 등급 (클수록 상위 포식자). 먹을 수 있는 사체 판정에 사용.
-@export_range(0, 10) var food_tier: int = 1
-## 이 생물의 사체를 다 먹었을 때 얻는 XP
-@export var xp_value: float = 20.0

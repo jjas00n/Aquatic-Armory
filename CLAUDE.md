@@ -67,11 +67,11 @@ screenshots/ # 자동 캡처 결과 (git 무시)
 
 | 액션 | 키 | 비고 |
 |---|---|---|
-| `swim_forward` | W | 전진 |
+| `swim_forward` | W | 전진 (상승·하강은 마우스로 고개를 들고 숙여서) |
 | `swim_back` | S | 예약 (추후 다른 기능) |
 | `turn_left` / `turn_right` | A / D | 좌우 선회 (돌면서 전진) |
 | `dash` | Shift | 누르는 동안 고속 수영 |
-| `dodge` | Space | 회피 (무적 프레임) — P2-fix에서 구현 |
+| `dodge` | Space | 회피 (무적 프레임) |
 | `attack` | 좌클릭 | |
 | `aim` | 우클릭 | 누르는 동안 1인칭 조준 |
 | `special` | Q | |
@@ -79,7 +79,6 @@ screenshots/ # 자동 캡처 결과 (git 무시)
 | `heal` | R | |
 | `lock_on` | 휠 클릭 | |
 | `pause` | Esc | |
-| `ascend` / `descend` | Space / Ctrl | **임시** — P2-fix에서 제거 (DESIGN: 고개를 들고 숙여서 상승·하강) |
 
 ## .tscn 직접 편집 시 주의
 - 텍스트 편집은 가능하지만 `load_steps`, `ext_resource`/`sub_resource` id가 서로 맞아야 함.

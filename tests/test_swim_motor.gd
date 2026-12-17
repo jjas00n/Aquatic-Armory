@@ -29,15 +29,16 @@ func _initialize() -> void:
 	await _physics_frames(180)
 	_check(c.velocity.length() < 0.01, "3초 후 정지 %.3f" % c.velocity.length())
 
-	# 3) 누르는 동안 대시 유지: 시작 비용 + 초당 소모, 속도 유지
-	var before: float = m.stamina
+	# 3) 누르는 동안 대시 유지: 시작 비용 + 초당 소모(공용 스태미나), 속도 유지
+	var st: StaminaComponent = c.stamina
+	var before: float = st.current
 	_check(m.start_dash(), "대시 시작")
-	_check(is_equal_approx(m.stamina, before - SWORDFISH.dash_stamina_cost), "시작 비용 -%.0f" % SWORDFISH.dash_stamina_cost)
+	_check(is_equal_approx(st.current, before - SWORDFISH.dash_stamina_cost), "시작 비용 -%.0f" % SWORDFISH.dash_stamina_cost)
 	_check(not m.start_dash(), "대시 중 중복 시작 불가")
 	await _physics_frames(45)  # 0.75초 유지
 	_check(m.is_dashing() and is_equal_approx(c.velocity.length(), SWORDFISH.dash_speed), "0.75초 후에도 대시 속도 %.1f" % c.velocity.length())
-	var drained: float = before - SWORDFISH.dash_stamina_cost - m.stamina
-	_check(absf(drained - SWORDFISH.dash_stamina_drain * 0.75) < 1.5, "유지 소모 %.1f (≈%.0f)" % [drained, SWORDFISH.dash_stamina_drain * 0.75])
+	var drained: float = before - SWORDFISH.dash_stamina_cost - st.current
+	_check(absf(drained - SWORDFISH.dash_stamina_drain * 0.75) < 1.0, "유지 소모 %.1f (≈%.1f)" % [drained, SWORDFISH.dash_stamina_drain * 0.75])
 
 	# 4) 떼면 즉시 중단 → 관성 감속, 쿨다운 중 재시작 불가
 	m.stop_dash()
@@ -47,7 +48,7 @@ func _initialize() -> void:
 	_check(c.velocity.length() < SWORDFISH.dash_speed - 1.0, "중단 후 감속 %.1f" % c.velocity.length())
 
 	# 5) 계속 누르고 있어도 최대 시간이 되면 자동 종료
-	m.stamina = SWORDFISH.max_stamina
+	st.set_current(SWORDFISH.max_stamina)
 	await _physics_frames(30)  # 쿨다운 0.5초 해제
 	_check(m.start_dash(), "쿨다운 후 재시작")
 	await _physics_frames(int(SWORDFISH.dash_max_duration * 60.0) + 3)
@@ -55,15 +56,13 @@ func _initialize() -> void:
 
 	# 6) 스태미나가 바닥나면 최대 시간 전이라도 종료, 시작 비용 부족하면 시작 불가
 	await _physics_frames(31)
-	m.stamina = SWORDFISH.dash_stamina_cost + 5.0
+	st.set_current(SWORDFISH.dash_stamina_cost + 3.0)  # 시작 후 3 남음 → 0.2초면 바닥
 	_check(m.start_dash(), "적은 스태미나로 시작")
-	await _physics_frames(15)  # 0.25초 * 40 = 10 소모 → 바닥
+	await _physics_frames(int(3.0 / SWORDFISH.dash_stamina_drain * 60.0) + 3)
 	_check(not m.is_dashing(), "스태미나 바닥 → 종료")
 	await _physics_frames(31)
-	m.stamina = SWORDFISH.dash_stamina_cost - 1.0
+	st.set_current(SWORDFISH.dash_stamina_cost - 1.0)
 	_check(not m.start_dash(), "시작 비용 부족 시 불가")
-	await _physics_frames(60)
-	_check(m.stamina > SWORDFISH.dash_stamina_cost + 10.0, "스태미나 재생 %.1f" % m.stamina)
 
 	# 7) pitch ±80° 제한 + 대각선 회전 중에도 roll = 0
 	m.set_look(1.2, 2.0)

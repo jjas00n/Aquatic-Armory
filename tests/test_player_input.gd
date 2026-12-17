@@ -52,7 +52,7 @@ func _initialize() -> void:
 
 	# 계속 누르고 있어도 최대 시간에 끝나고, 다시 누르기 전엔 재시작 안 함
 	await _physics_frames(40)
-	m.stamina = p.data.max_stamina
+	p.stamina.set_current(p.data.max_stamina)
 	Input.action_press(&"dash")
 	await _physics_frames(int(p.data.dash_max_duration * 60.0) + 40)
 	_check(not m.is_dashing(), "누른 채로 최대 시간 지나면 종료 후 재시작 안 함")

@@ -17,14 +17,14 @@
 - [x] 헤드리스 체크 + 스크린샷 루프가 도는지 확인
 - [x] Input Map 기본 액션 추가 — `tests/test_input.gd`로 검증
 - [x] **M** Input Map 교체: eat·toggle_view 삭제, dodge(Space)·aim·guard·heal·lock_on 추가, special → Q (PROMPTS.md M)
-  - ascend/descend는 이동 코드가 쓰고 있어서 **P2-fix에서 코드와 함께 제거**
+  - ascend/descend는 P2-fix에서 이동 코드와 함께 제거 완료
 
 ## 2단계 — 회색 상자 프로토타입: 황새치 vs 작살 어부 1페이즈 (가장 중요)
 아트 없이 캡슐·박스로만. 프롬프트는 PROMPTS.md.
 - [x] P1 생물 베이스 구조 (CreatureData, 컴포넌트) — `tests/test_creature.gd` 헤드리스 테스트
 - [x] P2 수중 이동 + 관성 + 대시 — SwimMotor(플레이어·AI 공용) + PlayerController (A/D 선회, Shift 홀드 대시), `tests/test_swim_motor.gd`, `tests/test_player_input.gd`
 - [x] **M** 컨셉 전환 정리: CLAUDE.md 갱신, GrowthComponent 삭제
-- [ ] **P2-fix** Space 회피(무적 프레임) + 공용 스태미나 + 입력 버퍼, 상승/하강 키 제거
+- [x] **P2-fix** Space 회피(무적 프레임) + 공용 스태미나 + 입력 버퍼, 상승/하강 키 제거 — StaminaComponent, InputBuffer, `tests/test_dodge.tscn`(F6), `tests/test_dodge_logic.gd`
 - [ ] P3 카메라: 3인칭 기본 + aim 1인칭 조준 + 록온
 - [ ] P4 보스 아레나 그레이박스 (shallow_bay, 지름 60m 원형)
 - [ ] **중간 체크: 헤엄치기·회피가 기분 좋은가?** ← 아니면 P2·P2-fix 수치부터 다시

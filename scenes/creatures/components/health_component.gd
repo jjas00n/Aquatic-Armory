@@ -7,7 +7,8 @@ signal damaged(amount: float, source: Node)
 signal healed(amount: float)
 signal died
 
-@export var invulnerable: bool = false
+## true면 모든 피해 무시 (회피 무적 프레임 등)
+@export var invincible: bool = false
 
 var max_health: float = 100.0
 var current_health: float = 100.0
@@ -32,7 +33,7 @@ func set_max_health(value: float, keep_ratio: bool = true) -> void:
 
 ## 실제로 들어간 피해량을 반환.
 func take_damage(amount: float, source: Node = null) -> float:
-	if invulnerable or is_dead() or amount <= 0.0:
+	if invincible or is_dead() or amount <= 0.0:
 		return 0.0
 	var applied: float = minf(amount, current_health)
 	current_health -= applied

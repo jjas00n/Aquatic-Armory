@@ -3,12 +3,16 @@ extends Node
 ## 수중 6자유도 이동 (플레이어·AI 공통). 컨트롤러는 "의도"만 넣는다:
 ##   move_input   : 로컬 입력 (x = 오른쪽, y = 위(월드), z = 앞), 각 -1..1
 ##   set_look()   : 바라보고 싶은 yaw/pitch → 몸통이 선회력만큼 부드럽게 따라감
-##   start_dash() / stop_dash() : 누르는 동안 유지되는 대시 (최대 시간·스태미나 한도)
+##   start_dash() / stop_dash() : 누르는 동안 유지되는 대시 (무적 없음)
+##   dodge(dir)   : 순간 돌진 + 무적 프레임
+## 스태미나는 Creature의 공용 StaminaComponent에서 소모한다.
 ## roll은 항상 0 (멀미 방지). 수치는 전부 CreatureData에서 읽는다.
 
 signal dash_started
 signal dash_ended
-signal stamina_changed(current: float, maximum: float)
+signal dodge_started(direction: Vector3)
+signal dodge_ended
+signal iframes_changed(active: bool)
 
 const MAX_PITCH: float = deg_to_rad(80.0)
 
@@ -20,23 +24,26 @@ var target_yaw: float = 0.0
 var target_pitch: float = 0.0
 var body_yaw: float = 0.0
 var body_pitch: float = 0.0
-var stamina: float = 100.0
 
 var _creature: Creature
 var _dashing: bool = false
 var _dash_time: float = 0.0
-var _cooldown_timer: float = 0.0
+var _dash_cooldown: float = 0.0
+var _dodging: bool = false
+var _dodge_dir: Vector3 = Vector3.ZERO
+var _dodge_remaining: float = 0.0
+var _dodge_cooldown: float = 0.0
+var _iframe_timer: float = 0.0
+var _dodge_exit_pending: bool = false
 
 
 func setup(creature: Creature) -> void:
 	_creature = creature
-	stamina = creature.data.max_stamina
 	var euler: Vector3 = creature.global_basis.get_euler()
 	body_yaw = euler.y
 	body_pitch = clampf(euler.x, -MAX_PITCH, MAX_PITCH)
 	target_yaw = body_yaw
 	target_pitch = body_pitch
-	stamina_changed.emit(stamina, creature.data.max_stamina)
 
 
 func set_look(yaw: float, pitch: float) -> void:
@@ -61,8 +68,8 @@ func look_toward(direction: Vector3) -> void:
 # --- 대시 ------------------------------------------------------------------
 
 func can_dash() -> bool:
-	return (_creature != null and not _creature.is_dead() and not _dashing
-		and _cooldown_timer <= 0.0 and stamina >= _creature.data.dash_stamina_cost)
+	return (_is_alive() and not _dashing and not _dodging and _dash_cooldown <= 0.0
+		and _creature.stamina.has(_creature.data.dash_stamina_cost))
 
 
 ## 대시 시작. 이후 stop_dash()를 부르거나 최대 시간·스태미나가 다 되면 끝난다.
@@ -70,13 +77,12 @@ func start_dash() -> bool:
 	if not can_dash():
 		return false
 	var data: CreatureData = _creature.data
-	stamina -= data.dash_stamina_cost
+	_creature.stamina.try_consume(data.dash_stamina_cost)
 	_dashing = true
 	_dash_time = 0.0
 	# 시작 방향은 시선 기준 (몸통이 아직 덜 돌았어도 보는 쪽으로 튀어나감)
 	_creature.velocity = _look_forward() * data.dash_speed
 	dash_started.emit()
-	stamina_changed.emit(stamina, data.max_stamina)
 	return true
 
 
@@ -84,7 +90,7 @@ func stop_dash() -> void:
 	if not _dashing:
 		return
 	_dashing = false
-	_cooldown_timer = _creature.data.dash_cooldown
+	_dash_cooldown = _creature.data.dash_cooldown
 	dash_ended.emit()
 
 
@@ -95,7 +101,42 @@ func is_dashing() -> bool:
 func get_dash_cooldown_ratio() -> float:
 	if _creature == null or _creature.data.dash_cooldown <= 0.0:
 		return 0.0
-	return _cooldown_timer / _creature.data.dash_cooldown
+	return _dash_cooldown / _creature.data.dash_cooldown
+
+
+# --- 회피 ------------------------------------------------------------------
+
+func can_dodge() -> bool:
+	return (_is_alive() and not _dodging and _dodge_cooldown <= 0.0
+		and _creature.stamina.has(_creature.data.dodge_stamina_cost))
+
+
+## 회피. local_dir: 몸통 기준 방향 (x = 오른쪽, y = 위, z = 앞). 0이면 뒤로.
+## 대시 중이면 대시를 끊고 회피한다.
+func dodge(local_dir: Vector3) -> bool:
+	if not can_dodge():
+		return false
+	var data: CreatureData = _creature.data
+	_creature.stamina.try_consume(data.dodge_stamina_cost)
+	stop_dash()
+	var b: Basis = _creature.global_basis
+	var dir: Vector3 = b.x * local_dir.x + b.y * local_dir.y - b.z * local_dir.z
+	if dir.length_squared() < 0.0001:
+		dir = b.z  # 입력 없으면 뒤로
+	_dodge_dir = dir.normalized()
+	_dodge_remaining = data.dodge_distance
+	_dodging = true
+	_set_iframes(data.dodge_iframes)
+	dodge_started.emit(_dodge_dir)
+	return true
+
+
+func is_dodging() -> bool:
+	return _dodging
+
+
+func has_iframes() -> bool:
+	return _iframe_timer > 0.0
 
 
 # --- 물리 ------------------------------------------------------------------
@@ -103,17 +144,24 @@ func get_dash_cooldown_ratio() -> float:
 func _physics_process(delta: float) -> void:
 	if _creature == null:
 		return
-	_cooldown_timer = maxf(0.0, _cooldown_timer - delta)
+	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	_dodge_cooldown = maxf(0.0, _dodge_cooldown - delta)
+	_tick_iframes(delta)
 	if _creature.is_dead():
 		stop_dash()
 	var intent: Vector3 = Vector3.ZERO if _creature.is_dead() else move_input
 	_update_rotation(delta)
-	if _dashing:
+	if _dodging:
+		_update_dodge(delta)
+	elif _dashing:
 		_update_dash(delta)
 	else:
 		_update_swim(intent, delta)
-		_regen_stamina(delta)
 	_creature.move_and_slide()
+	if _dodge_exit_pending:
+		# 회피 마지막 프레임 이동 후 속도를 확 줄임 (안 그러면 관성으로 한참 미끄러짐)
+		_dodge_exit_pending = false
+		_creature.velocity = _dodge_dir * _creature.data.dodge_exit_speed
 
 
 func _update_rotation(delta: float) -> void:
@@ -124,14 +172,27 @@ func _update_rotation(delta: float) -> void:
 	_creature.global_basis = Basis.from_euler(Vector3(body_pitch, body_yaw, 0.0))
 
 
+func _update_dodge(delta: float) -> void:
+	var data: CreatureData = _creature.data
+	var speed: float = data.dodge_distance / maxf(0.01, data.dodge_duration)
+	# 마지막 프레임은 남은 거리만큼만 → 총 이동 거리가 정확히 dodge_distance
+	var step_speed: float = minf(speed, _dodge_remaining / delta)
+	_creature.velocity = _dodge_dir * step_speed
+	_dodge_remaining -= step_speed * delta
+	if _dodge_remaining <= 0.001:
+		_dodging = false
+		_dodge_cooldown = data.dodge_cooldown
+		_dodge_exit_pending = true
+		dodge_ended.emit()
+
+
 func _update_dash(delta: float) -> void:
 	var data: CreatureData = _creature.data
 	_dash_time += delta
-	stamina = maxf(0.0, stamina - data.dash_stamina_drain * delta)
-	stamina_changed.emit(stamina, data.max_stamina)
+	_creature.stamina.drain(data.dash_stamina_drain * delta)
 	# 대시 중에는 몸통 정면으로 최고 대시 속도 유지 → 선회로 방향 조절 가능
 	_creature.velocity = -_creature.global_basis.z * data.dash_speed
-	if _dash_time >= data.dash_max_duration or stamina <= 0.0:
+	if _dash_time >= data.dash_max_duration or _creature.stamina.current <= 0.0:
 		stop_dash()
 
 
@@ -153,12 +214,24 @@ func _update_swim(intent: Vector3, delta: float) -> void:
 	_creature.velocity = v
 
 
-func _regen_stamina(delta: float) -> void:
-	var max_stamina: float = _creature.data.max_stamina
-	if _cooldown_timer > 0.0 or stamina >= max_stamina:
+func _set_iframes(duration: float) -> void:
+	_iframe_timer = duration
+	_creature.health.invincible = duration > 0.0
+	iframes_changed.emit(_creature.health.invincible)
+
+
+func _tick_iframes(delta: float) -> void:
+	if _iframe_timer <= 0.0:
 		return
-	stamina = minf(max_stamina, stamina + _creature.data.stamina_regen * delta)
-	stamina_changed.emit(stamina, max_stamina)
+	_iframe_timer -= delta
+	if _iframe_timer <= 0.0:
+		_iframe_timer = 0.0
+		_creature.health.invincible = false
+		iframes_changed.emit(false)
+
+
+func _is_alive() -> bool:
+	return _creature != null and not _creature.is_dead()
 
 
 func _look_forward() -> Vector3:
