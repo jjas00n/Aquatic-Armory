@@ -75,11 +75,6 @@ func _initialize() -> void:
 	_check(max_roll < 0.0001, "회전 중 roll 0 (max %.5f)" % max_roll)
 	_check(absf(m.body_pitch - deg_to_rad(80.0)) < 0.05, "몸통이 시선 따라감")
 
-	# 8) 레벨업하면 선회 느려짐
-	var turn_lv1: float = c.get_turn_speed()
-	c.growth.add_xp(100000.0)
-	_check(c.get_turn_speed() < turn_lv1, "레벨5 선회력 %.2f < %.2f" % [c.get_turn_speed(), turn_lv1])
-
 	print("[test_swim_motor] %s (%d failed)" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	quit(_fails)
 

@@ -6,7 +6,6 @@ extends CharacterBody3D
 
 signal died(creature: Creature)
 signal damaged(amount: float, source: Node)
-signal leveled_up(new_level: int)
 
 const LAYER_WORLD: int = 1
 const LAYER_PLAYER: int = 2
@@ -23,7 +22,6 @@ const LAYER_NPC: int = 3
 var weapon: WeaponBase = null
 
 @onready var health: HealthComponent = %HealthComponent
-@onready var growth: GrowthComponent = %GrowthComponent
 @onready var motor: SwimMotor = %SwimMotor
 @onready var hurtbox: Hurtbox = %Hurtbox
 @onready var model: Node3D = %Model
@@ -42,36 +40,27 @@ func _ready() -> void:
 	_setup_model()
 	hurtbox.health = health
 	health.setup(data.max_health)
-	growth.setup(data)
 	health.damaged.connect(_on_health_damaged)
 	health.died.connect(_on_health_died)
-	growth.leveled_up.connect(_on_growth_leveled_up)
 	_spawn_weapon()
-	_apply_level_stats()
+	_apply_size()
 	motor.setup(self)
 
 
-# --- 현재 레벨 기준 스탯 ---------------------------------------------------
-
-func get_level() -> int:
-	return growth.level
-
+# --- 스탯 조회 --------------------------------------------------------------
+# 무기·이동 코드는 data를 직접 읽지 말고 이 함수를 쓴다.
+# (추후 보스 처치 보상 = 영구 강화를 GameState에서 여기에 얹을 예정)
 
 func get_size() -> float:
-	return data.base_size * (1.0 + data.size_per_level * (growth.level - 1))
-
-
-func get_max_health_for_level() -> float:
-	return data.max_health + data.health_per_level * (growth.level - 1)
+	return data.base_size
 
 
 func get_attack_power() -> float:
-	return data.base_attack + data.attack_per_level * (growth.level - 1)
+	return data.base_attack
 
 
 func get_turn_speed() -> float:
-	var penalty: float = clampf(data.turn_penalty_per_level * (growth.level - 1), 0.0, 0.9)
-	return data.turn_speed * (1.0 - penalty)
+	return data.turn_speed
 
 
 func is_dead() -> bool:
@@ -118,12 +107,11 @@ func _spawn_weapon() -> void:
 	weapon.setup(self)
 
 
-func _apply_level_stats() -> void:
+func _apply_size() -> void:
 	var s: Vector3 = Vector3.ONE * get_size()
 	model.scale = s
 	body_shape.scale = s
 	hurtbox.scale = s
-	health.set_max_health(get_max_health_for_level(), true)
 
 
 func _on_health_damaged(amount: float, source: Node) -> void:
@@ -132,8 +120,3 @@ func _on_health_damaged(amount: float, source: Node) -> void:
 
 func _on_health_died() -> void:
 	died.emit(self)
-
-
-func _on_growth_leveled_up(new_level: int) -> void:
-	_apply_level_stats()
-	leveled_up.emit(new_level)

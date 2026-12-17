@@ -1,8 +1,7 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/creatures/creature.gd" id="1_creature"]
 [ext_resource type="Script" path="res://scenes/creatures/components/health_component.gd" id="2_health"]
-[ext_resource type="Script" path="res://scenes/creatures/components/growth_component.gd" id="3_growth"]
 [ext_resource type="Script" path="res://scenes/creatures/components/hurtbox.gd" id="4_hurtbox"]
 [ext_resource type="Script" path="res://scenes/creatures/components/swim_motor.gd" id="5_motor"]
 
@@ -71,10 +70,6 @@ shape = SubResource("CapsuleShape3D_hurt")
 [node name="HealthComponent" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("2_health")
-
-[node name="GrowthComponent" type="Node" parent="."]
-unique_name_in_owner = true
-script = ExtResource("3_growth")
 
 [node name="SwimMotor" type="Node" parent="."]
 unique_name_in_owner = true

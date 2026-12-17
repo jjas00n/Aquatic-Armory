@@ -46,16 +46,3 @@ extends Resource
 @export_range(0, 10) var food_tier: int = 1
 ## 이 생물의 사체를 다 먹었을 때 얻는 XP
 @export var xp_value: float = 20.0
-
-@export_group("Growth")
-@export_range(1, 20) var max_level: int = 5
-## 레벨 1 → 2에 필요한 XP
-@export var xp_to_level_2: float = 100.0
-## 레벨마다 필요 XP 배율
-@export var xp_growth: float = 1.5
-## 레벨당 크기 증가 비율 (0.25 = 레벨마다 +25%)
-@export var size_per_level: float = 0.25
-@export var health_per_level: float = 25.0
-@export var attack_per_level: float = 5.0
-## 레벨당 선회력 감소 비율 (0.1 = 레벨마다 -10%)
-@export_range(0.0, 0.5, 0.01) var turn_penalty_per_level: float = 0.1

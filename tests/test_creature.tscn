@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://c1bg7clxxvm7b"]
 
-[ext_resource type="Script" uid="uid://bay4lydx1i30g" path="res://tests/test_creature_view.gd" id="1_view"]
 [ext_resource type="PackedScene" path="res://scenes/creatures/creature.tscn" id="2_creature"]
 [ext_resource type="Resource" path="res://data/creatures/swordfish.tres" id="3_swordfish"]
 
@@ -15,7 +14,6 @@ ambient_light_energy = 0.5
 size = Vector2(20, 20)
 
 [node name="TestCreature" type="Node3D" unique_id=177100676]
-script = ExtResource("1_view")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1254623805]
 environment = SubResource("Environment_test")
@@ -35,6 +33,3 @@ mesh = SubResource("PlaneMesh_floor")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 data = ExtResource("3_swordfish")
 
-[node name="Big" parent="." unique_id=1838826037 instance=ExtResource("2_creature")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0.5)
-data = ExtResource("3_swordfish")

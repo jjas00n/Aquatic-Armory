@@ -3,21 +3,27 @@
 이 프로젝트는 대부분의 코드·씬 작업을 Claude Code가 하고, 사람(Jason)은 방향 결정·플레이 테스트·피드백을 맡는다.
 
 ## 게임 개요
-- 장르: 3D 수중 생존 액션 — "무기를 가진 바다생물"이 되어 싸우고, 먹고, 커지며 살아남기
-  (레퍼런스: Feed and Grow: Fish, Hungry Shark)
-- 시점: 3인칭 ↔ 1인칭 전환 (기본 3인칭, `toggle_view` 키)
-- 핵심 루프: 탐색 → 사냥/전투 → 사체 먹기 → 성장(크기·스탯↑) → 더 큰 먹잇감·더 위험한 구역 → 반복. 죽으면 처음부터.
+- 장르: 3D 수중 보스러시 액션(소울라이크) — "무기를 가진 바다생물"이 되어 바다를 침범한 인간 보스와 싸운다
+  (레퍼런스: Dark Souls, Sekiro)
+- 시점: 3인칭 기본 + `aim` 누르는 동안 1인칭 조준
+- 핵심 루프: 은신처(허브) → 보스 선택 → 보스전 → 죽으면 패턴 학습 후 즉시 재도전(3초 안) /
+  처치하면 보상(생물 해금·무기 강화·회복 횟수 +1) → 은신처. (DESIGN.md 2장)
 - 플레이어블 생물: 황새치, 청새치, 톱상어, 일각고래, 쏠배감팽 (상세는 DESIGN.md)
 - 아트 스타일: 로우폴리 (Blender MCP로 제작 가능한 수준 유지)
 - 타깃 플랫폼: Windows 데스크톱 (추후 웹 export 검토)
 - 기획 상세: **DESIGN.md** / 진행 순서: **ROADMAP.md** / 작업 프롬프트: **PROMPTS.md**
 
-## 아키텍처 원칙 (생물 추가가 쉬워야 함)
+## 아키텍처 원칙 (생물·보스 추가가 쉬워야 함)
 - 모든 생물(플레이어·NPC 공통)은 `scenes/creatures/creature.tscn` 베이스를 상속/조합한다.
-  - `CreatureData` (Resource, `.tres`): 이름, 기본 크기, 최대 체력, 속도, 대시 수치, 무기 종류, 먹이 등급
-  - 컴포넌트 노드: `HealthComponent`, `GrowthComponent`, `Hurtbox`(Area3D), `WeaponBase` 상속 무기
+  - `CreatureData` (Resource, `.tres`): 이름, 기본 크기, 최대 체력, 속도, 대시 수치, 무기 종류
+  - 컴포넌트 노드: `HealthComponent`, `Hurtbox`(Area3D), `SwimMotor`(이동), `WeaponBase` 상속 무기
   - 조종 주체만 다름: `PlayerController` 또는 `AIController`가 같은 생물 몸통을 움직인다.
 - 새 생물 = `.tres` 하나 + 무기 스크립트 하나 + 모델. 기존 코드 수정 없이 추가되는 걸 목표로.
+- 보스 = `Boss` 베이스(상태머신 + 페이즈) + `BossAttack` 리소스(`.tres`)들로 구성.
+  - `BossAttack`: `telegraph_time`, `active_start`, `active_end`, `recovery_time`, `damage`, `stagger`
+  - 히트박스 on/off는 `AnimationPlayer` 트랙으로 프레임 단위 제어 (코드 타이머로 켜고 끄지 않는다).
+  - 새 보스 = 보스 씬 + 패턴별 `BossAttack` 리소스 + 애니메이션. 베이스 수정 없이 추가되는 걸 목표로.
+- 성장(레벨) 시스템 없음. 보스 처치 보상 = 영구 강화는 추후 `GameState`에서 관리.
 - 수중 이동: `CharacterBody3D` + 중력 없음 + 관성/물 저항 직접 계산. **roll(좌우 기울기)은 고정** (멀미 방지).
 
 ## 환경
@@ -44,20 +50,36 @@ screenshots/ # 자동 캡처 결과 (git 무시)
 - 노드 참조는 `@onready var x: Node3D = $Path` 또는 `%UniqueName`. 경로 문자열 하드코딩 최소화.
 - 조정 가능한 수치는 `@export`로 노출 (속도, 데미지, 쿨다운 등) — 사람이 인스펙터에서 튜닝할 수 있게.
 - 노드 간 통신은 시그널 우선. 전역 상태는 autoload 하나(`GameState`)로 제한.
-- 입력은 하드코딩 키 말고 Input Map 액션(`move_forward`, `jump` 등)으로. 새 액션은 project.godot `[input]`에 추가.
+- 입력은 하드코딩 키 말고 Input Map 액션(`swim_forward`, `dodge` 등)으로. 새 액션은 project.godot `[input]`에 추가.
 - 물리: 캐릭터는 `CharacterBody3D`, 굴러가는/부서지는 물체는 `RigidBody3D`. 콜리전 레이어는 아래 표대로.
 
 | 레이어 | 용도 |
 |---|---|
 | 1 | world (해저 지형·바위·경계) |
 | 2 | player 몸통 |
-| 3 | npc 생물 몸통 |
-| 4 | weapon hitbox (부리·톱·엄니 끝의 Area3D) |
-| 5 | hurtbox (맞는 판정) |
-| 6 | food (사체·고기 덩어리) |
-| 7 | hazard (독가시 등 접촉 피해) |
+| 3 | boss 몸통 |
+| 4 | player weapon hitbox (부리·톱·엄니 끝의 Area3D) |
+| 5 | player hurtbox (플레이어가 맞는 판정) |
+| 6 | boss weakpoint (보스 약점 부위, 플레이어 무기가 노림) |
+| 7 | boss attack hitbox (작살·그물 등 보스 공격 판정) |
 
-- Input Map 액션: `swim_forward`, `swim_back`(S, 예약: 추후 다른 기능), `turn_left`, `turn_right`(A/D 좌우 선회), `ascend`, `descend`, `dash`, `attack`, `special`, `eat`, `toggle_view`, `pause`
+- Input Map 액션 (DESIGN.md 5장):
+
+| 액션 | 키 | 비고 |
+|---|---|---|
+| `swim_forward` | W | 전진 |
+| `swim_back` | S | 예약 (추후 다른 기능) |
+| `turn_left` / `turn_right` | A / D | 좌우 선회 (돌면서 전진) |
+| `dash` | Shift | 누르는 동안 고속 수영 |
+| `dodge` | Space | 회피 (무적 프레임) — P2-fix에서 구현 |
+| `attack` | 좌클릭 | |
+| `aim` | 우클릭 | 누르는 동안 1인칭 조준 |
+| `special` | Q | |
+| `guard` | F | |
+| `heal` | R | |
+| `lock_on` | 휠 클릭 | |
+| `pause` | Esc | |
+| `ascend` / `descend` | Space / Ctrl | **임시** — P2-fix에서 제거 (DESIGN: 고개를 들고 숙여서 상승·하강) |
 
 ## .tscn 직접 편집 시 주의
 - 텍스트 편집은 가능하지만 `load_steps`, `ext_resource`/`sub_resource` id가 서로 맞아야 함.
