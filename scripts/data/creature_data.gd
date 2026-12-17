@@ -25,8 +25,14 @@ extends Resource
 
 @export_group("Dash & Stamina")
 @export var dash_speed: float = 25.0
-@export var dash_stamina_cost: float = 30.0
-@export var dash_cooldown: float = 1.0
+## 대시 시작 비용 (이만큼 있어야 시작 가능)
+@export var dash_stamina_cost: float = 10.0
+## 대시 유지 중 초당 소모
+@export var dash_stamina_drain: float = 40.0
+## 한 번에 유지할 수 있는 최대 시간 (초). 떼면 그 전에 중단.
+@export var dash_max_duration: float = 1.5
+## 대시가 끝난 뒤 다시 시작할 수 있을 때까지 (초)
+@export var dash_cooldown: float = 0.5
 @export var max_stamina: float = 100.0
 @export var stamina_regen: float = 20.0
 

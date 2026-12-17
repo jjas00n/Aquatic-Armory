@@ -1,12 +1,18 @@
 class_name PlayerController
 extends Node
 ## 플레이어 입력 → 부모 Creature의 SwimMotor로 의도 전달.
-## Creature의 자식으로 둔다. 마우스 = 시선(yaw/pitch), WASD/Space/Ctrl = 이동, Shift = 대시.
+## Creature의 자식으로 둔다.
+##   마우스 = 시선(yaw/pitch), W = 전진, A/D = 좌우 선회, Space/Ctrl = 상승/하강
+##   Shift = 누르는 동안 대시 (떼면 중단), S = 예약(추후 기능)
 
 signal look_changed(yaw: float, pitch: float)
 
 @export var mouse_sensitivity: float = 0.0025
 @export var invert_y: bool = false
+## A/D 선회 속도 (도/초, 레벨 1 기준. 몸이 커지면 선회력 비율만큼 느려짐)
+@export var key_turn_rate_deg: float = 110.0
+## A/D만 눌러도 앞으로 헤엄치며 돈다 (false면 제자리 선회)
+@export var turn_moves_forward: bool = true
 ## 임시 추적 카메라 (P3에서 카메라 리그로 교체 예정)
 @export var camera_pivot_path: NodePath = ^"../CameraPivot"
 
@@ -47,17 +53,29 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.is_pressed() and not captured:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("dash") and captured:
-		creature.motor.try_dash()
 
 
-func _physics_process(_delta: float) -> void:
-	creature.motor.move_input = Vector3(
-		Input.get_axis(&"strafe_left", &"strafe_right"),
-		Input.get_axis(&"descend", &"ascend"),
-		Input.get_axis(&"swim_back", &"swim_forward"),
-	)
+func _physics_process(delta: float) -> void:
+	if creature.motor == null:
+		return
+	# A/D: 시선과 몸통을 함께 돌림 (뗀 즉시 선회 멈춤). 몸이 커지면 선회력 비율만큼 느려짐.
+	var turn: float = Input.get_axis(&"turn_left", &"turn_right")
+	if turn != 0.0:
+		var size_ratio: float = creature.get_turn_speed() / creature.data.turn_speed
+		var amount: float = -turn * deg_to_rad(key_turn_rate_deg) * size_ratio * delta
+		look_yaw = wrapf(look_yaw + amount, -PI, PI)
+		creature.motor.turn_yaw(amount)
+		look_changed.emit(look_yaw, look_pitch)
+	var forward: float = Input.get_action_strength(&"swim_forward")
+	if turn_moves_forward:
+		forward = maxf(forward, absf(turn))
+	creature.motor.move_input = Vector3(0.0, Input.get_axis(&"descend", &"ascend"), forward)
 	creature.motor.set_look(look_yaw, look_pitch)
+	# 대시: 누르는 순간 시작, 떼면 중단 (최대 시간으로 끝났으면 다시 눌러야 재시작)
+	if Input.is_action_just_pressed(&"dash"):
+		creature.motor.start_dash()
+	elif not Input.is_action_pressed(&"dash"):
+		creature.motor.stop_dash()
 
 
 func _process(_delta: float) -> void:

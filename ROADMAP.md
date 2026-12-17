@@ -18,7 +18,7 @@
 ## 2단계 — 회색 상자 프로토타입: 황새치 1종 (가장 중요)
 아트 없이 캡슐+원뿔(부리)로만 핵심 루프를 만든다. 프롬프트는 PROMPTS.md P1~P9.
 - [x] P1 생물 베이스 구조 (CreatureData, 컴포넌트) — `tests/test_creature.gd` 헤드리스 테스트
-- [x] P2 수중 6자유도 이동 + 관성 + 대시 — SwimMotor(플레이어·AI 공용) + PlayerController, `tests/test_swim_motor.gd`
+- [x] P2 수중 6자유도 이동 + 관성 + 대시 — SwimMotor(플레이어·AI 공용) + PlayerController (A/D 선회, Shift 홀드 대시), `tests/test_swim_motor.gd`, `tests/test_player_input.gd`
 - [ ] P3 3인칭/1인칭 카메라 전환
 - [ ] P4 산호초 그레이박스 맵 + 수중 분위기
 - [ ] **중간 체크: 헤엄치는 것 자체가 기분 좋은가?** ← 아니면 P2 수치부터 다시

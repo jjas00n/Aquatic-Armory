@@ -3,7 +3,7 @@ extends SceneTree
 ## 실행: godot --headless --path . --script res://tests/test_input.gd
 
 const REQUIRED: Array[StringName] = [
-	&"swim_forward", &"swim_back", &"strafe_left", &"strafe_right",
+	&"swim_forward", &"swim_back", &"turn_left", &"turn_right",
 	&"ascend", &"descend", &"dash", &"attack", &"special", &"eat",
 	&"toggle_view", &"pause",
 ]

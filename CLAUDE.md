@@ -57,7 +57,7 @@ screenshots/ # 자동 캡처 결과 (git 무시)
 | 6 | food (사체·고기 덩어리) |
 | 7 | hazard (독가시 등 접촉 피해) |
 
-- Input Map 액션: `swim_forward`, `swim_back`, `strafe_left`, `strafe_right`, `ascend`, `descend`, `dash`, `attack`, `special`, `eat`, `toggle_view`, `pause`
+- Input Map 액션: `swim_forward`, `swim_back`(S, 예약: 추후 다른 기능), `turn_left`, `turn_right`(A/D 좌우 선회), `ascend`, `descend`, `dash`, `attack`, `special`, `eat`, `toggle_view`, `pause`
 
 ## .tscn 직접 편집 시 주의
 - 텍스트 편집은 가능하지만 `load_steps`, `ext_resource`/`sub_resource` id가 서로 맞아야 함.
