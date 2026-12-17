@@ -1,0 +1,17 @@
+# Godot 4 cache / imports
+.godot/
+*.import.tmp
+
+# Dev captures
+screenshots/
+
+# Exports
+build/
+export/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local Claude settings
+.claude/settings.local.json
