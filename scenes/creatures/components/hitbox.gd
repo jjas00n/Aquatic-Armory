@@ -1,0 +1,80 @@
+class_name Hitbox
+extends Area3D
+## 공격 판정 영역 (보스 공격: 레이어 7 → 마스크 5 / 플레이어 무기: 레이어 4 → 마스크 6).
+## active를 켜는 동안 닿은 Hurtbox에 receive_hit(). 한 번 켜질 때마다 같은 대상은 1회만 맞힌다.
+## active는 AnimationPlayer 트랙으로 켜고 끈다 (CLAUDE.md: 히트박스 on/off는 애니메이션으로).
+
+signal hit(hurtbox: Hurtbox, damage_dealt: float)
+
+@export var damage: float = 10.0
+@export var stagger: float = 0.0
+@export_range(1, 32) var layer: int = 7
+@export_range(1, 32) var target_layer: int = 5
+## 켜져 있을 때 디버그용으로 보일 노드 (선택)
+@export var debug_visual: Node3D
+
+## 이 히트박스의 주인 (피해 출처로 전달)
+var source: Node
+
+@export var active: bool = false:
+	set(value):
+		if value == active:
+			return
+		active = value
+		if is_node_ready():
+			_apply_active()
+
+var _already_hit: Dictionary[Hurtbox, bool] = {}
+
+
+func _ready() -> void:
+	collision_layer = 0
+	collision_mask = 0
+	set_collision_layer_value(layer, true)
+	set_collision_mask_value(target_layer, true)
+	monitorable = false
+	if source == null:
+		source = owner
+	area_entered.connect(_on_area_entered)
+	_apply_active()
+
+
+func _apply_active() -> void:
+	monitoring = active
+	if debug_visual != null:
+		debug_visual.visible = active
+	if active:
+		_already_hit.clear()
+		# 켜진 순간 이미 겹쳐 있는 대상도 맞힘 (다음 물리 프레임에 판정)
+		_check_overlaps.call_deferred()
+
+
+func _physics_process(_delta: float) -> void:
+	if active:
+		_check_overlaps()
+
+
+func _check_overlaps() -> void:
+	if not active or not monitoring:
+		return
+	for area: Area3D in get_overlapping_areas():
+		_try_hit(area)
+
+
+func _on_area_entered(area: Area3D) -> void:
+	if active:
+		_try_hit(area)
+
+
+func _try_hit(area: Area3D) -> void:
+	var hurtbox: Hurtbox = area as Hurtbox
+	if hurtbox == null or _already_hit.has(hurtbox):
+		return
+	if hurtbox.is_invincible():
+		# 회피 무적: 이번 활성 구간 동안 다시 맞히지 않음 (흘려낸 공격)
+		_already_hit[hurtbox] = true
+		hurtbox.receive_hit(damage, source, stagger)
+		return
+	_already_hit[hurtbox] = true
+	var dealt: float = hurtbox.receive_hit(damage, source, stagger)
+	hit.emit(hurtbox, dealt)

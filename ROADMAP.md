@@ -27,8 +27,8 @@
 - [x] **P2-fix** Space 회피(무적 프레임) + 공용 스태미나 + 입력 버퍼, 상승/하강 키 제거 — StaminaComponent, InputBuffer, `tests/test_dodge.tscn`(F6), `tests/test_dodge_logic.gd`
 - [x] P3 카메라: 3인칭 기본 + aim 1인칭 조준 + 록온 — CameraRig, LockOn, LockOnPoint, `tests/test_camera.tscn`(F6), `tests/test_lock_on.gd`
 - [x] P4 보스 아레나 그레이박스 (shallow_bay, 지름 60m 원형) — Arena 공용 스크립트, main.tscn 교체, `tests/test_arena.gd`
-- [ ] **중간 체크: 헤엄치기·회피가 기분 좋은가?** ← 아니면 P2·P2-fix 수치부터 다시
-- [ ] P5 Boss 베이스 + BossAttack 리소스 + 샌드백 보스
+- [x] **중간 체크: 헤엄치기·회피가 기분 좋은가?** — OK. 좌우 선회가 경직된 느낌 → 4단계 아트 패스에서 머리·몸통 연결 회전으로 해결 예정
+- [x] P5 Boss 베이스 + BossAttack 리소스 + 샌드백 보스 — 상태머신·페이즈·경직/그로기, Hitbox, 데미지 숫자, `tests/test_boss_dummy.tscn`(F6), `tests/test_boss.gd`
 - [ ] P6 황새치 무기: 베기 3연타 + 돌진 베기 + 경직 누적 + 피격 연출
 - [ ] P7 회복(heal 3회) + 플레이어 피격·사망 + 아레나 즉시 재시작
 - [ ] P8 작살 어부 1페이즈 (작살 투척 / 그물 / 갈고리)
@@ -52,6 +52,8 @@
 - [ ] 스타일 고정: 로우폴리 + 단색 팔레트 (일관성 > 디테일)
 - [ ] Blender MCP로 생물·보스 모델 제작 → .glb export → 캡슐 교체
    또는 무료 에셋 (Kenney, Quaternius, Poly Haven) 사용
+- [ ] **생물 머리·몸통(·꼬리) 분리 구성 + 연결 회전** — 좌우 선회 시 머리가 먼저 돌고 몸통·꼬리가 늦게 따라오며 휘어지게
+   (P4 중간 체크 피드백: 지금 A/D 선회가 한 덩어리로 돌아 경직돼 보임. 선회 입력 로직은 그대로 두고 모델 쪽 본/피벗 지연으로 해결)
 - [ ] 보스 애니메이션 (예고 모션이 잘 읽히는 게 최우선)
 - [ ] 조명·환경, 파티클, 화면 흔들림 등 "손맛" 연출
 

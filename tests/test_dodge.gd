@@ -27,7 +27,7 @@ func _ready() -> void:
 	_rng.seed = 7
 	if not player.is_node_ready():
 		await player.ready
-	player.hurtbox.hit_received.connect(func(_d: float, _s: Node) -> void: _hits += 1)
+	player.hurtbox.hit_received.connect(func(_d: float, _s: Node, _st: float) -> void: _hits += 1)
 	player.hurtbox.hit_evaded.connect(func(_d: float, _s: Node) -> void: _evades += 1)
 	player.died.connect(func(_c: Creature) -> void: player.health.setup.call_deferred(player.data.max_health))
 

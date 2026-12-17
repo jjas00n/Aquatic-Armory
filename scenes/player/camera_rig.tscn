@@ -23,6 +23,7 @@ top_level = true
 script = ExtResource("1_rig")
 
 [node name="SpringArm3D" type="SpringArm3D" parent="."]
+collision_mask = 5
 shape = SubResource("SphereShape3D_arm")
 spring_length = 4.5
 margin = 0.2

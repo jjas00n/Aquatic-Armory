@@ -1,0 +1,68 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://tests/test_boss_dummy.gd" id="1_test"]
+[ext_resource type="PackedScene" path="res://scenes/arenas/shallow_bay.tscn" id="2_arena"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/bosses/sandbag/sandbag_boss.tscn" id="4_boss"]
+
+[node name="TestBossDummy" type="Node3D"]
+script = ExtResource("1_test")
+
+[node name="Arena" parent="." instance=ExtResource("2_arena")]
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, 22)
+
+[node name="SandbagBoss" parent="." instance=ExtResource("4_boss")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -9, 4)
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="BossLabel" type="Label" parent="UI"]
+unique_name_in_owner = true
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = -90.0
+offset_right = 420.0
+offset_bottom = -60.0
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="PlayerLabel" type="Label" parent="UI"]
+unique_name_in_owner = true
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 600.0
+offset_bottom = 44.0
+theme_override_font_sizes/font_size = 20
+
+[node name="HintLabel" type="Label" parent="UI"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -40.0
+offset_right = 1100.0
+offset_bottom = -12.0
+theme_override_font_sizes/font_size = 16
+text = "좌클릭: 임시 찌르기(8m, 정면/록온) · 휠클릭 록온 후 마우스 좌우로 노란 약점(Back) 선택 → ×2 · Space 회피 · 주황 = 예고 범위"
+
+[node name="Banner" type="Label" parent="UI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -60.0
+offset_right = 300.0
+offset_bottom = 20.0
+theme_override_font_sizes/font_size = 56
+text = "처치!"
+horizontal_alignment = 1

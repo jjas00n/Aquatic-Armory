@@ -22,6 +22,9 @@
 - 보스 = `Boss` 베이스(상태머신 + 페이즈) + `BossAttack` 리소스(`.tres`)들로 구성.
   - `BossAttack`: `telegraph_time`, `active_start`, `active_end`, `recovery_time`, `damage`, `stagger`
   - 히트박스 on/off는 `AnimationPlayer` 트랙으로 프레임 단위 제어 (코드 타이머로 켜고 끄지 않는다).
+    손으로 만든 애니메이션이 없으면 `Boss`가 `BossAttack` 타이밍으로 트랙(Hitbox:active, Preview:visible)을 자동 생성.
+  - 보스 씬 구성: `%HealthComponent`, `%BodyMesh`, `%Attacks/<rig_name>/{Hitbox, Preview}`, `%AnimationPlayer`, Hurtbox(레이어 6, 약점은 `damage_multiplier`), `LockOnPoint`
+  - 공격 판정은 공용 `Hitbox`(Area3D): 한 번 켜질 때 같은 대상 1회. 보스 공격 7→5, 플레이어 무기 4→6.
   - 새 보스 = 보스 씬 + 패턴별 `BossAttack` 리소스 + 애니메이션. 베이스 수정 없이 추가되는 걸 목표로.
 - 록온 대상 = `lockable` 그룹 노드 + 자식 `LockOnPoint`(부위·약점, `priority`가 높은 것이 기본). 없으면 노드 자체를 노림.
 - 성장(레벨) 시스템 없음. 보스 처치 보상 = 영구 강화는 추후 `GameState`에서 관리.

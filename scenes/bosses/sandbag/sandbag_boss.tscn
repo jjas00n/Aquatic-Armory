@@ -1,0 +1,196 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://scenes/bosses/boss.gd" id="1_boss"]
+[ext_resource type="Resource" path="res://data/bosses/sandbag/charge.tres" id="2_charge"]
+[ext_resource type="Resource" path="res://data/bosses/sandbag/shockwave.tres" id="3_shockwave"]
+[ext_resource type="Script" path="res://scenes/creatures/components/health_component.gd" id="4_health"]
+[ext_resource type="Script" path="res://scenes/creatures/components/hurtbox.gd" id="5_hurtbox"]
+[ext_resource type="Script" path="res://scenes/creatures/components/hitbox.gd" id="6_hitbox"]
+[ext_resource type="Script" path="res://scripts/lock_on_point.gd" id="7_point"]
+[ext_resource type="Script" path="res://scenes/bosses/boss_attack.gd" id="8_attack"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_body"]
+radius = 1.2
+height = 5.0
+
+[sub_resource type="CapsuleShape3D" id="Shape_hurt"]
+radius = 1.35
+height = 5.3
+
+[sub_resource type="SphereShape3D" id="Shape_weak"]
+radius = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_body"]
+albedo_color = Color(0.62, 0.5, 0.45, 1)
+
+[sub_resource type="CapsuleMesh" id="Mesh_body"]
+radius = 1.2
+height = 5.0
+radial_segments = 16
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="Mat_nose"]
+albedo_color = Color(0.3, 0.25, 0.22, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_nose"]
+material = SubResource("Mat_nose")
+top_radius = 0.0
+bottom_radius = 0.6
+height = 1.2
+radial_segments = 10
+
+[sub_resource type="StandardMaterial3D" id="Mat_weak"]
+albedo_color = Color(1, 0.8, 0.2, 1)
+emission_enabled = true
+emission = Color(1, 0.7, 0.1, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="SphereMesh" id="Mesh_weak"]
+material = SubResource("Mat_weak")
+radius = 0.55
+height = 1.1
+
+[sub_resource type="BoxShape3D" id="Shape_charge_hit"]
+size = Vector3(3.2, 3.2, 3.5)
+
+[sub_resource type="StandardMaterial3D" id="Mat_preview"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+no_depth_test = false
+albedo_color = Color(1, 0.5, 0.1, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="Mat_active"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.1, 0.05, 0.3)
+
+[sub_resource type="BoxMesh" id="Mesh_charge_preview"]
+material = SubResource("Mat_preview")
+size = Vector3(3.2, 3.2, 14)
+
+[sub_resource type="BoxMesh" id="Mesh_charge_active"]
+material = SubResource("Mat_active")
+size = Vector3(3.2, 3.2, 3.5)
+
+[sub_resource type="SphereShape3D" id="Shape_shock_hit"]
+radius = 7.0
+
+[sub_resource type="SphereMesh" id="Mesh_shock_preview"]
+material = SubResource("Mat_preview")
+radius = 7.0
+height = 14.0
+radial_segments = 32
+rings = 16
+
+[sub_resource type="SphereMesh" id="Mesh_shock_active"]
+material = SubResource("Mat_active")
+radius = 7.0
+height = 14.0
+radial_segments = 32
+rings = 16
+
+[node name="SandbagBoss" type="CharacterBody3D"]
+script = ExtResource("1_boss")
+display_name = "샌드백"
+max_health = 400.0
+phase_thresholds = PackedFloat32Array(0.5)
+attacks = Array[ExtResource("8_attack")]([ExtResource("2_charge"), ExtResource("3_shockwave")])
+
+[node name="BodyShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("Shape_body")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+mesh = SubResource("Mesh_body")
+surface_material_override/0 = SubResource("Mat_body")
+
+[node name="Nose" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -2.9)
+mesh = SubResource("Mesh_nose")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+script = ExtResource("5_hurtbox")
+layer = 6
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("Shape_hurt")
+
+[node name="WeakHurtbox" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 1.9)
+script = ExtResource("5_hurtbox")
+layer = 6
+damage_multiplier = 2.0
+is_weakpoint = true
+
+[node name="Shape" type="CollisionShape3D" parent="WeakHurtbox"]
+shape = SubResource("Shape_weak")
+
+[node name="Mesh" type="MeshInstance3D" parent="WeakHurtbox"]
+mesh = SubResource("Mesh_weak")
+
+[node name="Core" type="Marker3D" parent="."]
+script = ExtResource("7_point")
+priority = 1
+
+[node name="Back" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 1.9)
+script = ExtResource("7_point")
+
+[node name="HealthComponent" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_health")
+
+[node name="Attacks" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Charge" type="Node3D" parent="Attacks"]
+
+[node name="Hitbox" type="Area3D" parent="Attacks/Charge" node_paths=PackedStringArray("debug_visual")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.6)
+script = ExtResource("6_hitbox")
+layer = 7
+target_layer = 5
+debug_visual = NodePath("ActiveMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Attacks/Charge/Hitbox"]
+shape = SubResource("Shape_charge_hit")
+
+[node name="ActiveMesh" type="MeshInstance3D" parent="Attacks/Charge/Hitbox"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Mesh_charge_active")
+
+[node name="Preview" type="MeshInstance3D" parent="Attacks/Charge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9.5)
+visible = false
+cast_shadow = 0
+mesh = SubResource("Mesh_charge_preview")
+
+[node name="Shockwave" type="Node3D" parent="Attacks"]
+
+[node name="Hitbox" type="Area3D" parent="Attacks/Shockwave" node_paths=PackedStringArray("debug_visual")]
+script = ExtResource("6_hitbox")
+layer = 7
+target_layer = 5
+debug_visual = NodePath("ActiveMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Attacks/Shockwave/Hitbox"]
+shape = SubResource("Shape_shock_hit")
+
+[node name="ActiveMesh" type="MeshInstance3D" parent="Attacks/Shockwave/Hitbox"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Mesh_shock_active")
+
+[node name="Preview" type="MeshInstance3D" parent="Attacks/Shockwave"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Mesh_shock_preview")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+unique_name_in_owner = true

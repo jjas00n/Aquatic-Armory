@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BossAttack" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/bosses/boss_attack.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+display_name = "충격파"
+rig_name = &"Shockwave"
+telegraph_time = 1.1
+active_start = 0.0
+active_end = 0.2
+recovery_time = 1.0
+damage = 20.0
+stagger = 25.0
+min_range = 0.0
+max_range = 7.0
+weight = 1.5
+cooldown = 3.0
+track_target_during_telegraph = false
+lunge_speed = 0.0
