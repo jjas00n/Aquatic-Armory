@@ -46,6 +46,23 @@ func setup(creature: Creature) -> void:
 	target_pitch = body_pitch
 
 
+## 순간이동·재시작 후: 현재 몸통 방향으로 시선을 맞추고 대시·회피·무적 상태를 초기화.
+func sync_to_body() -> void:
+	var euler: Vector3 = _creature.global_basis.get_euler()
+	body_yaw = euler.y
+	body_pitch = clampf(euler.x, -MAX_PITCH, MAX_PITCH)
+	target_yaw = body_yaw
+	target_pitch = body_pitch
+	move_input = Vector3.ZERO
+	_dashing = false
+	_dodging = false
+	_dodge_exit_pending = false
+	_dash_cooldown = 0.0
+	_dodge_cooldown = 0.0
+	if _iframe_timer > 0.0:
+		_set_iframes(0.0)
+
+
 func set_look(yaw: float, pitch: float) -> void:
 	target_yaw = yaw
 	target_pitch = clampf(pitch, -MAX_PITCH, MAX_PITCH)

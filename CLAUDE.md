@@ -36,7 +36,7 @@
 
 ## 폴더 구조
 ```
-scenes/      # .tscn — 기능 단위로 하위 폴더 (player/, enemies/, levels/, ui/)
+scenes/      # .tscn — 기능 단위로 하위 폴더 (creatures/, player/, bosses/, arenas/, ui/)
 scripts/     # 씬에 붙지 않는 공용 스크립트, autoload
 assets/      # models/(.glb), textures/, audio/
 addons/dev_tools/  # 개발용 도구 (DebugCapture). 게임 로직 넣지 말 것

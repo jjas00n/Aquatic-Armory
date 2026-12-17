@@ -1,0 +1,209 @@
+[gd_scene load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://scenes/arenas/arena.gd" id="1_arena"]
+
+[sub_resource type="Environment" id="Environment_bay"]
+background_mode = 1
+background_color = Color(0.1, 0.42, 0.52, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.85, 0.9, 1)
+ambient_light_energy = 0.8
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.1, 0.42, 0.52, 1)
+fog_density = 0.03
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.72, 0.66, 0.5, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_rock"]
+albedo_color = Color(0.38, 0.4, 0.42, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_surface"]
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.55, 0.85, 0.95, 0.35)
+metallic_specular = 0.8
+roughness = 0.1
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_surface"]
+material = SubResource("Mat_surface")
+size = Vector2(76, 76)
+
+[sub_resource type="StandardMaterial3D" id="Mat_snow"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.85, 0.95, 0.9, 0.45)
+
+[sub_resource type="SphereMesh" id="SphereMesh_snow"]
+material = SubResource("Mat_snow")
+radius = 0.025
+height = 0.05
+radial_segments = 4
+rings = 2
+
+[sub_resource type="StandardMaterial3D" id="Mat_current"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.85, 0.97, 1, 0.22)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_current"]
+material = SubResource("Mat_current")
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.6
+radial_segments = 4
+rings = 1
+
+[sub_resource type="BoxMesh" id="Mesh_Rock1"]
+size = Vector3(6, 6, 5)
+
+[sub_resource type="BoxShape3D" id="Shape_Rock1"]
+size = Vector3(6, 6, 5)
+
+[sub_resource type="SphereMesh" id="Mesh_Rock2"]
+radius = 3.5
+height = 7.0
+radial_segments = 10
+rings = 6
+
+[sub_resource type="SphereShape3D" id="Shape_Rock2"]
+radius = 3.5
+
+[sub_resource type="BoxMesh" id="Mesh_Rock3"]
+size = Vector3(4, 10, 4)
+
+[sub_resource type="BoxShape3D" id="Shape_Rock3"]
+size = Vector3(4, 10, 4)
+
+[sub_resource type="SphereMesh" id="Mesh_Rock4"]
+radius = 4.0
+height = 8.0
+radial_segments = 10
+rings = 6
+
+[sub_resource type="SphereShape3D" id="Shape_Rock4"]
+radius = 4.0
+
+[sub_resource type="BoxMesh" id="Mesh_Rock5"]
+size = Vector3(5, 5, 8)
+
+[sub_resource type="BoxShape3D" id="Shape_Rock5"]
+size = Vector3(5, 5, 8)
+
+[node name="ShallowBay" type="Node3D"]
+script = ExtResource("1_arena")
+floor_material = SubResource("Mat_floor")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_bay")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.965926, 0, -0.258819, 0.224144, 0.5, 0.836516, 0.12941, -0.866025, 0.482963, 0, 30, 0)
+light_color = Color(0.85, 0.97, 1, 1)
+shadow_enabled = true
+
+[node name="Floor" type="StaticBody3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+
+[node name="Shape" type="CollisionShape3D" parent="Floor"]
+
+[node name="Surface" type="StaticBody3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Surface"]
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_surface")
+
+[node name="Shape" type="CollisionShape3D" parent="Surface"]
+
+[node name="Boundary" type="StaticBody3D" parent="."]
+
+[node name="Rocks" type="Node3D" parent="."]
+
+[node name="BoatAnchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, 22)
+
+[node name="MarineSnow" type="CPUParticles3D" parent="."]
+amount = 400
+lifetime = 10.0
+preprocess = 10.0
+local_coords = false
+mesh = SubResource("SphereMesh_snow")
+emission_shape = 3
+emission_box_extents = Vector3(18, 12, 18)
+direction = Vector3(0, -1, 0)
+spread = 180.0
+gravity = Vector3(0, -0.03, 0)
+initial_velocity_min = 0.05
+initial_velocity_max = 0.2
+
+[node name="BoundaryCurrent" type="CPUParticles3D" parent="."]
+emitting = false
+amount = 30
+lifetime = 0.8
+local_coords = false
+mesh = SubResource("CylinderMesh_current")
+emission_shape = 3
+emission_box_extents = Vector3(1.2, 2, 1.2)
+particle_flag_align_y = true
+direction = Vector3(0, 0, -1)
+spread = 8.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 2.5
+initial_velocity_max = 4.0
+
+[node name="Rock1" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(0.9211, 0, 0.3894, 0, 1, 0, -0.3894, 0, 0.9211, 8, -17, -6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Rocks/Rock1"]
+mesh = SubResource("Mesh_Rock1")
+surface_material_override/0 = SubResource("Mat_rock")
+
+[node name="Shape" type="CollisionShape3D" parent="Rocks/Rock1"]
+shape = SubResource("Shape_Rock1")
+
+[node name="Rock2" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -12, -17.5, 4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Rocks/Rock2"]
+mesh = SubResource("Mesh_Rock2")
+surface_material_override/0 = SubResource("Mat_rock")
+
+[node name="Shape" type="CollisionShape3D" parent="Rocks/Rock2"]
+shape = SubResource("Shape_Rock2")
+
+[node name="Rock3" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(0.6967, 0, 0.7174, 0, 1, 0, -0.7174, 0, 0.6967, 3, -15, 12)
+
+[node name="Mesh" type="MeshInstance3D" parent="Rocks/Rock3"]
+mesh = SubResource("Mesh_Rock3")
+surface_material_override/0 = SubResource("Mat_rock")
+
+[node name="Shape" type="CollisionShape3D" parent="Rocks/Rock3"]
+shape = SubResource("Shape_Rock3")
+
+[node name="Rock4" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -7, -17, -16)
+
+[node name="Mesh" type="MeshInstance3D" parent="Rocks/Rock4"]
+mesh = SubResource("Mesh_Rock4")
+surface_material_override/0 = SubResource("Mat_rock")
+
+[node name="Shape" type="CollisionShape3D" parent="Rocks/Rock4"]
+shape = SubResource("Shape_Rock4")
+
+[node name="Rock5" type="StaticBody3D" parent="Rocks"]
+transform = Transform3D(0.8776, 0, -0.4794, 0, 1, 0, 0.4794, 0, 0.8776, 17, -16.5, 9)
+
+[node name="Mesh" type="MeshInstance3D" parent="Rocks/Rock5"]
+mesh = SubResource("Mesh_Rock5")
+surface_material_override/0 = SubResource("Mat_rock")
+
+[node name="Shape" type="CollisionShape3D" parent="Rocks/Rock5"]
+shape = SubResource("Shape_Rock5")

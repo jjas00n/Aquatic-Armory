@@ -6,6 +6,8 @@ extends CharacterBody3D
 
 signal died(creature: Creature)
 signal damaged(amount: float, source: Node)
+## teleport() 후 (컨트롤러·카메라가 시선을 다시 맞추도록)
+signal teleported
 
 const LAYER_WORLD: int = 1
 const LAYER_PLAYER: int = 2
@@ -86,6 +88,14 @@ func is_dead() -> bool:
 ## 정면 방향 (월드 기준)
 func get_forward() -> Vector3:
 	return -global_basis.z
+
+
+## 위치·방향을 즉시 옮기고 이동 상태 초기화 (스폰, 아레나 재시작).
+func teleport(xform: Transform3D) -> void:
+	global_transform = Transform3D(xform.basis.orthonormalized(), xform.origin)
+	velocity = Vector3.ZERO
+	motor.sync_to_body()
+	teleported.emit()
 
 
 ## 1인칭 조준 중엔 몸 메시를 숨기고 부리(무기)만 보이게.

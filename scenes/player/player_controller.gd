@@ -46,6 +46,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	creature.is_player = true
+	creature.add_to_group(&"player")
 	_buffer = InputBuffer.new(input_buffer_time)
 	if not creature.is_node_ready():
 		await creature.ready  # 자식 _ready가 부모보다 먼저 → 부모 컴포넌트 준비 대기
@@ -55,6 +56,7 @@ func _ready() -> void:
 	lock_on = get_node(lock_on_path) as LockOn
 	lock_on.setup(creature, camera_rig.camera)
 	camera_rig.setup(creature, self, lock_on)
+	creature.teleported.connect(_on_teleported)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -130,6 +132,14 @@ func _move_locked(delta: float, turn: float) -> void:
 		_orbit_radius = -1.0
 	motor.move_input = Vector3(turn, 0.0, forward + radial)
 	motor.set_look(look_yaw, look_pitch)
+
+
+func _on_teleported() -> void:
+	look_yaw = creature.motor.body_yaw
+	look_pitch = creature.motor.body_pitch
+	lock_on.release()
+	_orbit_radius = -1.0
+	_dash_press_used = Input.is_action_pressed(&"dash")
 
 
 ## 회피·대시. 회피는 눌린 순간 버퍼에 넣고 실행 가능해지면 꺼내 실행.
