@@ -1,0 +1,39 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/player/camera_rig.gd" id="1_rig"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_arm"]
+radius = 0.3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_marker"]
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(1, 0.2, 0.15, 1)
+render_priority = 10
+
+[sub_resource type="SphereMesh" id="SphereMesh_marker"]
+material = SubResource("StandardMaterial3D_marker")
+radius = 0.2
+height = 0.4
+radial_segments = 12
+rings = 6
+
+[node name="CameraRig" type="Node3D"]
+top_level = true
+script = ExtResource("1_rig")
+
+[node name="SpringArm3D" type="SpringArm3D" parent="."]
+shape = SubResource("SphereShape3D_arm")
+spring_length = 4.5
+margin = 0.2
+
+[node name="ArmEnd" type="Marker3D" parent="SpringArm3D"]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+near = 0.05
+fov = 75.0
+
+[node name="LockMarker" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("SphereMesh_marker")

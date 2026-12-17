@@ -69,6 +69,10 @@ transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1.3)
 mesh = SubResource("CylinderMesh_bill")
 surface_material_override/0 = SubResource("StandardMaterial3D_bill")
 
+[node name="Eye" type="Marker3D" parent="Model"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, -0.45)
+
 [node name="WeaponMount" type="Marker3D" parent="Model"]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.8)

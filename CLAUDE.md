@@ -23,6 +23,7 @@
   - `BossAttack`: `telegraph_time`, `active_start`, `active_end`, `recovery_time`, `damage`, `stagger`
   - 히트박스 on/off는 `AnimationPlayer` 트랙으로 프레임 단위 제어 (코드 타이머로 켜고 끄지 않는다).
   - 새 보스 = 보스 씬 + 패턴별 `BossAttack` 리소스 + 애니메이션. 베이스 수정 없이 추가되는 걸 목표로.
+- 록온 대상 = `lockable` 그룹 노드 + 자식 `LockOnPoint`(부위·약점, `priority`가 높은 것이 기본). 없으면 노드 자체를 노림.
 - 성장(레벨) 시스템 없음. 보스 처치 보상 = 영구 강화는 추후 `GameState`에서 관리.
 - 수중 이동: `CharacterBody3D` + 중력 없음 + 관성/물 저항 직접 계산. **roll(좌우 기울기)은 고정** (멀미 방지).
 

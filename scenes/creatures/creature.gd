@@ -36,8 +36,11 @@ var weapon: WeaponBase = null
 @onready var graybox_body: MeshInstance3D = %BodyMesh
 @onready var graybox_bill: MeshInstance3D = %BillMesh
 @onready var dodge_bubbles: CPUParticles3D = %DodgeBubbles
+## 1인칭(조준) 카메라 위치
+@onready var eye: Marker3D = %Eye
 
 var _body_material: StandardMaterial3D
+var _custom_model: Node3D
 
 
 func _ready() -> void:
@@ -85,6 +88,14 @@ func get_forward() -> Vector3:
 	return -global_basis.z
 
 
+## 1인칭 조준 중엔 몸 메시를 숨기고 부리(무기)만 보이게.
+func set_first_person_view(enabled: bool) -> void:
+	if _custom_model != null:
+		_custom_model.visible = not enabled
+	else:
+		graybox_body.visible = not enabled
+
+
 # --- 내부 ------------------------------------------------------------------
 
 func _setup_collision_layers() -> void:
@@ -102,7 +113,8 @@ func _setup_model() -> void:
 	if data.model_scene != null:
 		graybox_body.visible = false
 		graybox_bill.visible = false
-		model.add_child(data.model_scene.instantiate())
+		_custom_model = data.model_scene.instantiate() as Node3D
+		model.add_child(_custom_model)
 	else:
 		_body_material = StandardMaterial3D.new()
 		_body_material.albedo_color = data.body_color

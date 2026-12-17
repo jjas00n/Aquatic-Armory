@@ -25,7 +25,7 @@
 - [x] P2 수중 이동 + 관성 + 대시 — SwimMotor(플레이어·AI 공용) + PlayerController (A/D 선회, Shift 홀드 대시), `tests/test_swim_motor.gd`, `tests/test_player_input.gd`
 - [x] **M** 컨셉 전환 정리: CLAUDE.md 갱신, GrowthComponent 삭제
 - [x] **P2-fix** Space 회피(무적 프레임) + 공용 스태미나 + 입력 버퍼, 상승/하강 키 제거 — StaminaComponent, InputBuffer, `tests/test_dodge.tscn`(F6), `tests/test_dodge_logic.gd`
-- [ ] P3 카메라: 3인칭 기본 + aim 1인칭 조준 + 록온
+- [x] P3 카메라: 3인칭 기본 + aim 1인칭 조준 + 록온 — CameraRig, LockOn, LockOnPoint, `tests/test_camera.tscn`(F6), `tests/test_lock_on.gd`
 - [ ] P4 보스 아레나 그레이박스 (shallow_bay, 지름 60m 원형)
 - [ ] **중간 체크: 헤엄치기·회피가 기분 좋은가?** ← 아니면 P2·P2-fix 수치부터 다시
 - [ ] P5 Boss 베이스 + BossAttack 리소스 + 샌드백 보스
