@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CreatureData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/creature_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+display_name = "황새치"
+body_color = Color(0.35, 0.45, 0.65, 1)
+base_size = 1.0
+max_health = 100.0
+max_speed = 12.0
+acceleration = 20.0
+water_drag = 2.0
+turn_speed = 3.0
+dash_speed = 25.0
+dash_stamina_cost = 30.0
+dash_cooldown = 1.0
+max_stamina = 100.0
+stamina_regen = 20.0
+base_attack = 15.0
+food_tier = 2
+xp_value = 30.0
+max_level = 5
+xp_to_level_2 = 100.0
+xp_growth = 1.5
+size_per_level = 0.25
+health_per_level = 25.0
+attack_per_level = 5.0
+turn_penalty_per_level = 0.1
