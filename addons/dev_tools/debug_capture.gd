@@ -4,6 +4,8 @@ extends Node
 ## Usage (from the project root):
 ##   godot --path . -- --screenshot=screenshots/shot.png --frames=90
 ##   godot --path . res://scenes/some_test.tscn -- --screenshot=screenshots/test.png
+##   godot --path . -- --screenshot=shot.png --frames=120 --hold=swim_forward,ascend
+##     (--hold: 지정한 Input Map 액션을 캡처까지 누른 상태로 유지 → 입력 경로 검증용)
 ##
 ## Everything after the bare `--` is a user arg (OS.get_cmdline_user_args()).
 ## Without --screenshot this node does nothing, so it is harmless in normal play.
@@ -19,6 +21,13 @@ func _ready() -> void:
 			_shot_path = arg.get_slice("=", 1)
 		elif arg.begins_with("--frames="):
 			_frames = maxi(1, int(arg.get_slice("=", 1)))
+		elif arg.begins_with("--hold="):
+			for action: String in arg.get_slice("=", 1).split(",", false):
+				if InputMap.has_action(action):
+					Input.action_press(action)
+					print("[DebugCapture] holding action: ", action)
+				else:
+					push_warning("[DebugCapture] unknown action: " + action)
 	if _shot_path.is_empty():
 		set_process(false)
 	else:

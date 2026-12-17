@@ -24,6 +24,7 @@ var weapon: WeaponBase = null
 
 @onready var health: HealthComponent = %HealthComponent
 @onready var growth: GrowthComponent = %GrowthComponent
+@onready var motor: SwimMotor = %SwimMotor
 @onready var hurtbox: Hurtbox = %Hurtbox
 @onready var model: Node3D = %Model
 @onready var body_shape: CollisionShape3D = %BodyShape
@@ -47,6 +48,7 @@ func _ready() -> void:
 	growth.leveled_up.connect(_on_growth_leveled_up)
 	_spawn_weapon()
 	_apply_level_stats()
+	motor.setup(self)
 
 
 # --- 현재 레벨 기준 스탯 ---------------------------------------------------

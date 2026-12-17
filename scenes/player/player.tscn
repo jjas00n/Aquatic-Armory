@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/creatures/creature.tscn" id="1_creature"]
+[ext_resource type="Resource" path="res://data/creatures/swordfish.tres" id="2_swordfish"]
+[ext_resource type="Script" path="res://scenes/player/player_controller.gd" id="3_controller"]
+
+[node name="Player" instance=ExtResource("1_creature")]
+data = ExtResource("2_swordfish")
+is_player = true
+
+[node name="PlayerController" type="Node" parent="."]
+script = ExtResource("3_controller")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+top_level = true
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot"]
+transform = Transform3D(1, 0, 0, 0, 0.985, 0.174, 0, -0.174, 0.985, 0, 1.2, 4.5)
+current = true
