@@ -18,6 +18,9 @@ func _initialize() -> void:
 	_arena = main.get_node("Arena") as Arena
 	_player = main.get_node("Player") as Creature
 	_ctrl = _player.get_node("PlayerController") as PlayerController
+	# 메인 씬의 보스가 공격해서 플레이어를 밀면 물살·이동 검사가 흔들림 → 보스 AI 정지
+	for b: Node in get_nodes_in_group(&"boss"):
+		b.set_physics_process(false)
 
 	# 1) 스폰
 	var spawn: Transform3D = _arena.get_spawn_transform()

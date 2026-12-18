@@ -39,10 +39,12 @@
 	main.tscn에 샌드백 보스 + BossFight (P8에서 작살 어부로 교체), `tests/test_heal_hit_death.gd`
 - [x] P8 작살 어부 1페이즈 (DESIGN 7장 B1 개정판: 잠수부 — 작살 3연찌르기 / 작살 던지기 → 작살 뽑기, 산소통 약점)
   — Boss 확장: BossAttack.active_windows(다단·타별 배율)·follow_up·selectable, BossAttackRig 훅, Hurtbox.stagger_multiplier,
-    HarpoonRig(줄 달린 투사체·바위=cover에 꽂힘), ThrustRig, main.tscn 보스 교체, `tests/test_harpoon_diver.gd`
+	HarpoonRig(줄 달린 투사체·바위=cover에 꽂힘), ThrustRig, main.tscn 보스 교체, `tests/test_harpoon_diver.gd`
   - 바위에 꽂힘 [결정 필요] → `HarpoonRig.stuck_bonus_enabled`(기본 켬): 뽑기 실패 + 후딜 +2초. "헤엄쳐 가서 뽑기"는 미구현
   - 2페이즈(씨 스쿠터)·3페이즈(구형 그물)는 v0.1 범위 밖 — 지금은 체력 전체가 1페이즈
-- [ ] P9 HUD + 보스 체력바 + 보스전 흐름 (등장·승리·일시정지)
+- [x] P9 HUD + 보스 체력바 + 보스전 흐름 (등장·승리·일시정지)
+  — GaugeBar(피해 잔상), HUD(체력·스태미나·회복 칸 / 보스 이름·체력바·경직 게이지 / 조준점 / 등장 이름 2초),
+    PauseMenu(Esc: 계속·다시 시작·종료), 승리 화면에 보스 이름·클리어 시간, `tests/test_hud_flow.gd` → **v0.1 완성**
 - [ ] **Jason 플레이 테스트 10판+ → "억울하게 죽은 순간" 메모 → 수정** (아트 넣기 전에!)
 
 ## 2.5단계 — 콘텐츠 확장 (구조 검증)

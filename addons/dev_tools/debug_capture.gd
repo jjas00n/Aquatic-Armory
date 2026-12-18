@@ -16,6 +16,8 @@ var _count: int = 0
 
 
 func _ready() -> void:
+	# 일시정지 메뉴 등 트리가 멈춘 화면도 찍을 수 있게
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
 			_shot_path = arg.get_slice("=", 1)

@@ -3,7 +3,8 @@ extends Node
 ## 보스전 흐름 (아레나 + 플레이어 + 보스를 묶음). 씬 리로드 없이 즉시 재시작한다.
 ##   시작: 플레이어를 아레나 입구(PlayerSpawn)로.
 ##   플레이어 사망: 슬로모(death_slowmo_time, 실제 시간) → 결과 화면 → R 또는 auto_restart_time 뒤 재시작
-##   보스 처치:     슬로모 → "처치!" 화면 → R로 다시 싸우기 (승리 연출·보상은 P9 / 3단계)
+##   보스 처치:     슬로모 → "처치!" 화면(보스 이름·클리어 시간) → R로 다시 싸우기 (보상은 3단계)
+##   시작·재시작마다 HUD에 보스 이름 2초 (등장 연출). Esc 일시정지 메뉴의 "다시 시작"도 여기로.
 ##   재시작: 보스 reset_fight() (체력·페이즈 리셋), 플레이어 revive() (체력·스태미나·회복 횟수 리셋)
 ## 대기 시간은 실제 시간 기준 (슬로모·히트스톱 영향 없음).
 
@@ -18,6 +19,10 @@ enum State { FIGHTING, ENDING, DEFEAT, VICTORY }
 ## 비워도 됨 (보스 없는 연습 아레나)
 @export var boss: Boss
 @export var result_screen: ResultScreen
+## 비워도 됨
+@export var hud: HUD
+## 비워도 됨
+@export var pause_menu: PauseMenu
 
 @export_group("Timing (실제 초)")
 @export var death_slowmo_scale: float = 0.25
@@ -36,6 +41,8 @@ var state: State = State.FIGHTING
 
 var _timer: float = 0.0
 var _victory: bool = false
+## 이번 도전 경과 시간 (게임 시간, 초)
+var fight_time: float = 0.0
 
 
 func _ready() -> void:
@@ -49,12 +56,22 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	if boss != null:
 		boss.died.connect(_on_boss_died)
+	if pause_menu != null:
+		pause_menu.restart_requested.connect(restart)
+		pause_menu.quit_requested.connect(func() -> void: get_tree().quit())
+	if hud != null:
+		hud.bind(player, boss)
+	_announce_boss()
 
 
 func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
 	# _process delta는 time_scale이 곱해져 있음 → 실제 시간으로 환산
 	var real: float = delta / maxf(Engine.time_scale, 0.0001)
 	match state:
+		State.FIGHTING:
+			fight_time += delta
 		State.ENDING:
 			_timer -= real
 			if _timer <= 0.0:
@@ -83,7 +100,21 @@ func restart() -> void:
 		boss.reset_fight()
 	player.revive(arena.get_spawn_transform())
 	state = State.FIGHTING
+	fight_time = 0.0
+	if hud != null:
+		hud.refresh(true)
+	_announce_boss()
 	restarted.emit()
+
+
+func _announce_boss() -> void:
+	if hud != null and boss != null:
+		hud.show_boss_intro(boss.display_name)
+
+
+static func format_time(seconds: float) -> String:
+	var total: int = int(seconds)
+	return "%d:%02d" % [floori(total / 60.0), total % 60]
 
 
 func _on_player_died(_c: Creature) -> void:
@@ -113,7 +144,8 @@ func _show_result() -> void:
 		state = State.VICTORY
 		if result_screen != null:
 			result_screen.show_result(victory_text, victory_color)
-			result_screen.set_hint("R: 다시 싸우기")
+			var who: String = (boss.display_name + " 처치   ") if boss != null else ""
+			result_screen.set_hint("%s%s\nR: 다시 싸우기" % [who, format_time(fight_time)])
 	else:
 		state = State.DEFEAT
 		_timer = auto_restart_time
