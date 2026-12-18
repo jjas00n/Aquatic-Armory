@@ -17,8 +17,11 @@ const LAYER_BOSS_WEAKPOINT: int = 6
 
 ## 회피 무적 동안 몸이 빛나는 색
 const IFRAME_GLOW: Color = Color(0.8, 0.95, 1.0)
+const IFRAME_ALPHA: float = 0.5
 
 @export var data: CreatureData
+## 무적 동안 몸을 반투명하게 (끄면 발광만)
+@export var iframe_translucent: bool = true
 ## true면 player 몸통(2)·player hurtbox(5), false면 boss 몸통(3)·boss weakpoint(6)
 @export var is_player: bool = false:
 	set(value):
@@ -174,3 +177,7 @@ func _on_dodge_ended() -> void:
 func _on_iframes_changed(active: bool) -> void:
 	if _body_material != null:
 		_body_material.emission_enabled = active
+		# 무적 동안 살짝 반투명 (DESIGN 4-1: 디버그 겸 피드백)
+		_body_material.transparency = (BaseMaterial3D.TRANSPARENCY_ALPHA if active and iframe_translucent
+			else BaseMaterial3D.TRANSPARENCY_DISABLED)
+		_body_material.albedo_color.a = IFRAME_ALPHA if active and iframe_translucent else 1.0

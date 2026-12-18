@@ -5,6 +5,7 @@ extends Node
 ##   set_look()   : 바라보고 싶은 yaw/pitch → 몸통이 선회력만큼 부드럽게 따라감
 ##   start_dash() / stop_dash() : 누르는 동안 유지되는 대시 (무적 없음)
 ##   dodge(dir)   : 순간 돌진 + 무적 프레임
+##   set_external_velocity() : 무기 동작(돌진·후퇴) 동안 속도를 직접 지정 (수영·대시·회피 대신)
 ## 스태미나는 Creature의 공용 StaminaComponent에서 소모한다.
 ## roll은 항상 0 (멀미 방지). 수치는 전부 CreatureData에서 읽는다.
 
@@ -35,6 +36,8 @@ var _dodge_remaining: float = 0.0
 var _dodge_cooldown: float = 0.0
 var _iframe_timer: float = 0.0
 var _dodge_exit_pending: bool = false
+var _external_active: bool = false
+var _external_velocity: Vector3 = Vector3.ZERO
 
 
 func setup(creature: Creature) -> void:
@@ -57,6 +60,7 @@ func sync_to_body() -> void:
 	_dashing = false
 	_dodging = false
 	_dodge_exit_pending = false
+	_external_active = false
 	_dash_cooldown = 0.0
 	_dodge_cooldown = 0.0
 	if _iframe_timer > 0.0:
@@ -85,7 +89,7 @@ func look_toward(direction: Vector3) -> void:
 # --- 대시 ------------------------------------------------------------------
 
 func can_dash() -> bool:
-	return (_is_alive() and not _dashing and not _dodging and _dash_cooldown <= 0.0
+	return (_is_alive() and not _dashing and not _dodging and not _external_active and _dash_cooldown <= 0.0
 		and _creature.stamina.has(_creature.data.dash_stamina_cost))
 
 
@@ -98,7 +102,7 @@ func start_dash() -> bool:
 	_dashing = true
 	_dash_time = 0.0
 	# 시작 방향은 시선 기준 (몸통이 아직 덜 돌았어도 보는 쪽으로 튀어나감)
-	_creature.velocity = _look_forward() * data.dash_speed
+	_creature.velocity = get_look_forward() * data.dash_speed
 	dash_started.emit()
 	return true
 
@@ -156,6 +160,34 @@ func has_iframes() -> bool:
 	return _iframe_timer > 0.0
 
 
+# --- 무기 동작 ------------------------------------------------------------------
+
+## 무기 동작 동안 이 속도로 직접 이동 (clear 전까지 매 프레임 유지). 대시는 끊는다.
+func set_external_velocity(v: Vector3) -> void:
+	if not _external_active:
+		stop_dash()
+	_external_active = true
+	_external_velocity = v
+
+
+## 직접 이동 끝. exit_velocity를 남기고 평소 수영(관성·저항)으로 돌아감.
+func clear_external_velocity(exit_velocity: Vector3 = Vector3.ZERO) -> void:
+	if not _external_active:
+		return
+	_external_active = false
+	_creature.velocity = exit_velocity
+
+
+func has_external_velocity() -> bool:
+	return _external_active
+
+
+## 무적 부여 (무기 회피 동작 등). 이미 더 긴 무적이 있으면 유지.
+func grant_iframes(duration: float) -> void:
+	if duration > _iframe_timer:
+		_set_iframes(duration)
+
+
 # --- 물리 ------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
@@ -168,7 +200,9 @@ func _physics_process(delta: float) -> void:
 		stop_dash()
 	var intent: Vector3 = Vector3.ZERO if _creature.is_dead() else move_input
 	_update_rotation(delta)
-	if _dodging:
+	if _external_active:
+		_creature.velocity = _external_velocity
+	elif _dodging:
 		_update_dodge(delta)
 	elif _dashing:
 		_update_dash(delta)
@@ -251,5 +285,5 @@ func _is_alive() -> bool:
 	return _creature != null and not _creature.is_dead()
 
 
-func _look_forward() -> Vector3:
+func get_look_forward() -> Vector3:
 	return -Basis.from_euler(Vector3(target_pitch, target_yaw, 0.0)).z

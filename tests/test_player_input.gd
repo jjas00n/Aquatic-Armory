@@ -33,11 +33,12 @@ func _initialize() -> void:
 	_check(m.body_yaw < yaw_before, "D: 즉시 오른쪽 선회")
 	Input.action_release(&"turn_right")
 
-	# S는 이동에 쓰지 않음 (예약)
+	# S = 느린 후진 수영 (무기 동작 창 밖)
 	await _physics_frames(240)
 	Input.action_press(&"swim_back")
 	await _physics_frames(30)
-	_check(p.velocity.length() < 0.01, "S: 이동 없음 (예약)")
+	var back_speed: float = p.velocity.dot(p.global_basis.z)
+	_check(back_speed > 0.5 and back_speed <= p.data.max_speed * 0.5 + 0.1, "S: 느린 후진 수영 (%.2f m/s)" % back_speed)
 	Input.action_release(&"swim_back")
 
 	# Shift 누르는 동안 대시, 떼면 중단

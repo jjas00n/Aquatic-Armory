@@ -1,0 +1,229 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/creatures/weapons/swordfish/swordfish_bill.gd" id="1_bill"]
+[ext_resource type="Script" path="res://scripts/data/weapon_move.gd" id="2_move"]
+[ext_resource type="Script" path="res://scenes/creatures/components/hitbox.gd" id="3_hitbox"]
+
+[sub_resource type="Resource" id="Move_slash1"]
+script = ExtResource("2_move")
+display_name = "베기 1"
+duration = 0.45
+stamina_cost = 12.0
+hitbox_path = NodePath("SlashHitbox")
+active_start = 0.1
+active_end = 0.22
+damage_multiplier = 1.0
+stagger = 12.0
+hit_stop = 0.06
+hit_shake = 0.08
+chain_start = 0.22
+dodge_cancel_start = 0.26
+direction = 1
+move_distance = 0.8
+move_time = 0.15
+move_ease = 2.0
+move_exit_speed = 0.5
+swing_from_deg = -40.0
+swing_to_deg = 45.0
+
+[sub_resource type="Resource" id="Move_slash2"]
+script = ExtResource("2_move")
+display_name = "베기 2"
+duration = 0.45
+stamina_cost = 12.0
+hitbox_path = NodePath("SlashHitbox")
+active_start = 0.1
+active_end = 0.22
+damage_multiplier = 1.0
+stagger = 12.0
+hit_stop = 0.06
+hit_shake = 0.08
+chain_start = 0.22
+dodge_cancel_start = 0.26
+direction = 1
+move_distance = 0.8
+move_time = 0.15
+move_ease = 2.0
+move_exit_speed = 0.5
+swing_from_deg = 40.0
+swing_to_deg = -45.0
+
+[sub_resource type="Resource" id="Move_slash3"]
+script = ExtResource("2_move")
+display_name = "베기 3"
+duration = 0.65
+stamina_cost = 12.0
+hitbox_path = NodePath("SlashHitbox")
+active_start = 0.14
+active_end = 0.3
+damage_multiplier = 1.4
+stagger = 25.0
+hit_stop = 0.08
+hit_shake = 0.15
+dodge_cancel_start = 0.4
+direction = 1
+move_distance = 1.2
+move_time = 0.2
+move_ease = 2.0
+move_exit_speed = 0.5
+swing_from_deg = -70.0
+swing_to_deg = 80.0
+
+[sub_resource type="Resource" id="Move_dash_slash"]
+script = ExtResource("2_move")
+display_name = "돌진 베기"
+duration = 0.75
+stamina_cost = 30.0
+hitbox_path = NodePath("SlashHitbox")
+active_start = 0.08
+active_end = 0.38
+damage_multiplier = 1.5
+speed_bonus = 0.4
+stagger = 35.0
+hit_stop = 0.07
+hit_shake = 0.2
+dodge_cancel_start = 0.55
+direction = 1
+move_distance = 7.0
+move_time = 0.38
+move_ease = 1.5
+move_exit_speed = 3.0
+fov_kick = 5.0
+start_splash = true
+swing_from_deg = -50.0
+swing_to_deg = 50.0
+
+[sub_resource type="Resource" id="Move_helix"]
+script = ExtResource("2_move")
+display_name = "회전 후퇴"
+duration = 0.55
+stamina_cost = 20.0
+direction = 2
+move_distance = 6.0
+move_time = 0.4
+move_ease = 2.0
+move_exit_speed = 1.0
+iframes_start = 0.05
+iframes_end = 0.3
+end_splash = true
+spin_turns = 1.0
+trail = true
+
+[sub_resource type="Resource" id="Move_lunge"]
+script = ExtResource("2_move")
+display_name = "역류 찌르기"
+duration = 0.7
+stamina_cost = 25.0
+hitbox_path = NodePath("ThrustHitbox")
+active_start = 0.08
+active_end = 0.22
+damage_multiplier = 1.8
+speed_bonus = 0.3
+stagger = 45.0
+hit_stop = 0.08
+hit_shake = 0.3
+hit_burst_color = Color(0.6, 0.04, 0.04, 0.85)
+hit_burst_amount = 40
+dodge_cancel_start = 0.6
+direction = 1
+move_distance = 8.0
+move_time = 0.25
+move_ease = 1.3
+move_exit_speed = 2.0
+fov_kick = 8.0
+start_splash = true
+
+[sub_resource type="BoxShape3D" id="Shape_slash"]
+size = Vector3(2.6, 1.4, 2.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_slash"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.85, 0.95, 1, 0.35)
+
+[sub_resource type="BoxMesh" id="Mesh_slash"]
+material = SubResource("Mat_slash")
+size = Vector3(2.6, 0.04, 1.6)
+
+[sub_resource type="BoxShape3D" id="Shape_thrust"]
+size = Vector3(0.9, 0.9, 1.8)
+
+[sub_resource type="CylinderMesh" id="Mesh_thrust"]
+material = SubResource("Mat_slash")
+top_radius = 0.0
+bottom_radius = 0.3
+height = 1.8
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_trail"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.75, 0.9, 1, 0.8)
+
+[sub_resource type="SphereMesh" id="Mesh_trail"]
+material = SubResource("Mat_trail")
+radius = 0.06
+height = 0.12
+radial_segments = 6
+rings = 3
+
+[sub_resource type="Gradient" id="Gradient_trail"]
+colors = PackedColorArray(1, 1, 1, 0.9, 1, 1, 1, 0)
+
+[node name="SwordfishBill" type="Node3D"]
+script = ExtResource("1_bill")
+slashes = Array[ExtResource("2_move")]([SubResource("Move_slash1"), SubResource("Move_slash2"), SubResource("Move_slash3")])
+dash_slash = SubResource("Move_dash_slash")
+helix_retreat = SubResource("Move_helix")
+riptide_lunge = SubResource("Move_lunge")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+
+[node name="SlashHitbox" type="Area3D" parent="." node_paths=PackedStringArray("debug_visual")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.6)
+script = ExtResource("3_hitbox")
+layer = 4
+target_layer = 6
+debug_visual = NodePath("SlashArc")
+
+[node name="Shape" type="CollisionShape3D" parent="SlashHitbox"]
+shape = SubResource("Shape_slash")
+
+[node name="SlashArc" type="MeshInstance3D" parent="SlashHitbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.4)
+visible = false
+cast_shadow = 0
+mesh = SubResource("Mesh_slash")
+
+[node name="ThrustHitbox" type="Area3D" parent="." node_paths=PackedStringArray("debug_visual")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.9)
+script = ExtResource("3_hitbox")
+layer = 4
+target_layer = 6
+debug_visual = NodePath("ThrustFlash")
+
+[node name="Shape" type="CollisionShape3D" parent="ThrustHitbox"]
+shape = SubResource("Shape_thrust")
+
+[node name="ThrustFlash" type="MeshInstance3D" parent="ThrustHitbox"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+visible = false
+cast_shadow = 0
+mesh = SubResource("Mesh_thrust")
+
+[node name="Trail" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.0)
+emitting = false
+amount = 80
+lifetime = 0.45
+local_coords = false
+mesh = SubResource("Mesh_trail")
+direction = Vector3(0, 1, 0)
+spread = 20.0
+gravity = Vector3(0, 0.5, 0)
+initial_velocity_min = 0.1
+initial_velocity_max = 0.3
+color_ramp = SubResource("Gradient_trail")

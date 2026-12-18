@@ -1,15 +1,13 @@
 extends Node3D
-## test_boss_dummy.tscn: 아레나 + 플레이어 + 샌드백 보스.
-## 플레이어 무기는 P6 전이라 임시 "찌르기": 좌클릭 → 8m 안 정면(또는 록온)이면 피해 12 / 경직 20.
-##   록온 부위가 Back(노란 약점)이면 약점 허트박스를 찌름 (×2).
-## 실행 인자 `-- --auto-poke`: 0.5초마다 자동으로 보스를 찌름 (스크린샷 검증용).
+## test_boss_dummy.tscn: 아레나 + 플레이어(황새치) + 샌드백 보스.
+## 좌클릭 베기 3연타 · Q 돌진 베기 · 베기 직후 S = 회전 후퇴 → 바로 좌클릭 = 역류 찌르기.
+## 실행 인자 `-- --auto-combo`: 보스 앞에서 자동으로 베기 → 후퇴 → 찌르기 반복 (스크린샷 검증용).
 
-@export var poke_damage: float = 12.0
-@export var poke_stagger: float = 20.0
-@export var poke_range: float = 8.0
+## 자동 모드: 보스와의 거리 (m)
+@export var auto_distance: float = 3.6
 
-var _auto_poke: bool = false
-var _auto_timer: float = 0.0
+var _auto_combo: bool = false
+var _auto_step: int = 0
 var _end_timer: float = -1.0
 
 @onready var arena: Arena = $Arena
@@ -21,26 +19,52 @@ var _end_timer: float = -1.0
 
 
 func _ready() -> void:
-	_auto_poke = OS.get_cmdline_user_args().has("--auto-poke")
+	_auto_combo = OS.get_cmdline_user_args().has("--auto-combo")
 	if not player.is_node_ready():
 		await player.ready
-	player.teleport(arena.get_spawn_transform())
+	if _auto_combo:
+		# 보스 정면 가까이, 보스를 바라보게 (보스 AI는 멈춤)
+		boss.set_physics_process(false)
+		var pos: Vector3 = boss.global_position + boss.get_forward() * auto_distance
+		player.teleport(Transform3D(Basis.looking_at(boss.global_position - pos, Vector3.UP), pos))
+	else:
+		player.teleport(arena.get_spawn_transform())
 	boss.died.connect(func() -> void: _finish("처치!"))
 	player.died.connect(func(_c: Creature) -> void: _finish("먹혔다..."))
 
 
-func _physics_process(delta: float) -> void:
-	if Input.is_action_just_pressed(&"attack"):
-		_poke(false)
-	if _auto_poke:
-		_auto_timer += delta
-		if _auto_timer >= 0.5:
-			_auto_timer = 0.0
-			_poke(true)
+func _physics_process(_delta: float) -> void:
+	if _auto_combo:
+		_drive_auto_combo()
 	if _end_timer >= 0.0:
-		_end_timer -= delta
+		_end_timer -= _delta
 		if _end_timer < 0.0:
 			get_tree().reload_current_scene()
+
+
+## 베기 1 → 베기 2 → (후퇴 창) S → (찌르기 창) 공격 → 처음부터
+func _drive_auto_combo() -> void:
+	var w: WeaponBase = player.weapon
+	if w == null or boss.is_dead():
+		return
+	match _auto_step:
+		0, 1:
+			if w.try_attack():
+				_auto_step += 1
+		2:
+			if w.try_back():
+				_auto_step = 3
+			elif not w.is_busy() and not w.try_back():
+				_auto_step = 4  # 창을 놓침 → 처음부터
+		3:
+			if w.try_attack():
+				_auto_step = 4
+		4:
+			if not w.is_busy():
+				var pos: Vector3 = boss.global_position + boss.get_forward() * auto_distance
+				player.teleport(Transform3D(Basis.looking_at(boss.global_position - pos, Vector3.UP), pos))
+				player.stamina.set_current(player.stamina.max_stamina)
+				_auto_step = 0
 
 
 func _process(_delta: float) -> void:
@@ -48,28 +72,10 @@ func _process(_delta: float) -> void:
 		boss.display_name, boss.health.current_health, boss.health.max_health,
 		boss.stagger, boss.stagger_max, boss.get_state_name(), boss.phase,
 		("   — " + boss.current_attack.display_name) if boss.current_attack != null else ""]
-	player_label.text = "HP %.0f   스태미나 %.0f%s" % [player.health.current_health, player.stamina.current,
-		"   무적" if player.health.invincible else ""]
-
-
-func _poke(force: bool) -> void:
-	if boss.is_dead() or player.is_dead():
-		return
-	var to_boss: Vector3 = boss.global_position - player.global_position
-	var lock_on: LockOn = player.get_node("LockOn") as LockOn
-	var locked_on_boss: bool = lock_on.is_locked() and lock_on.target == boss
-	if not force:
-		if to_boss.length() > poke_range:
-			return
-		if not locked_on_boss and player.get_forward().dot(to_boss.normalized()) < 0.3:
-			return
-	var hurtboxes: Array[Hurtbox] = boss.get_hurtboxes()
-	var target_hb: Hurtbox = hurtboxes[0]
-	if locked_on_boss and lock_on.point != null and lock_on.point.name == &"Back":
-		for hb: Hurtbox in hurtboxes:
-			if hb.is_weakpoint:
-				target_hb = hb
-	target_hb.receive_hit(poke_damage, player, poke_stagger)
+	var w: WeaponBase = player.weapon
+	player_label.text = "HP %.0f   스태미나 %.0f%s%s" % [player.health.current_health, player.stamina.current,
+		"   무적" if player.health.invincible else "",
+		("   [%s]" % w.current_move.display_name) if w != null and w.current_move != null else ""]
 
 
 func _finish(text: String) -> void:

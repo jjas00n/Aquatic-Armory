@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="CreatureData" format=3 uid="uid://di21qo0unkvp5"]
 
 [ext_resource type="Script" uid="uid://b84g8ol0qry5x" path="res://scripts/data/creature_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://scenes/creatures/weapons/swordfish/swordfish_bill.tscn" id="2_weapon"]
 
 [resource]
 script = ExtResource("1_data")
 display_name = "황새치"
 body_color = Color(0.35, 0.45, 0.65, 1)
+weapon_scene = ExtResource("2_weapon")
 base_attack = 15.0

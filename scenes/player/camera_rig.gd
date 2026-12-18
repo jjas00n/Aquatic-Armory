@@ -17,6 +17,10 @@ extends Node3D
 ## 록온 카메라 방향 추적 속도 (클수록 빠름)
 @export var lock_follow_rate: float = 10.0
 @export var max_pitch_deg: float = 80.0
+## 흔들림이 사라지는 시간 (초)
+@export var shake_time: float = 0.2
+## FOV 킥이 돌아오는 속도 (클수록 빠름)
+@export var fov_return_rate: float = 6.0
 
 var aiming: bool = false
 
@@ -29,6 +33,10 @@ var _cam_yaw: float = 0.0
 var _cam_pitch: float = 0.0
 var _lock_offset: float = 0.0
 var _first_person_shown: bool = false
+var _base_fov: float = 75.0
+var _fov_add: float = 0.0
+var _shake_strength: float = 0.0
+var _shake_left: float = 0.0
 
 @onready var arm: SpringArm3D = $SpringArm3D
 @onready var arm_end: Marker3D = $SpringArm3D/ArmEnd
@@ -44,7 +52,17 @@ func setup(owner_creature: Creature, owner_controller: PlayerController, owner_l
 	_cam_yaw = controller.look_yaw
 	_cam_pitch = controller.look_pitch
 	camera.current = true
+	_base_fov = camera.fov
 	_update_rig(0.0)
+
+
+## 타격감: 흔들림(m) + FOV 순간 확대(도). 무기 camera_kick 시그널에 연결.
+func kick(shake: float, fov_add: float) -> void:
+	if shake > 0.0:
+		_shake_strength = maxf(_shake_strength if _shake_left > 0.0 else 0.0, shake)
+		_shake_left = shake_time
+	if fov_add > 0.0:
+		_fov_add = maxf(_fov_add, fov_add)
 
 
 func is_first_person() -> bool:
@@ -94,6 +112,7 @@ func _update_rig(delta: float) -> void:
 	var first: Transform3D = Transform3D(look_basis, creature.eye.global_position)
 	var t: float = smoothstep(0.0, 1.0, _aim_t)
 	camera.global_transform = third.interpolate_with(first, t)
+	_apply_kick(delta)
 
 	var fp: bool = is_first_person()
 	if fp != _first_person_shown:
@@ -103,3 +122,13 @@ func _update_rig(delta: float) -> void:
 	lock_marker.visible = locked
 	if locked:
 		lock_marker.global_position = lock_on.get_point_position()
+
+
+func _apply_kick(delta: float) -> void:
+	if _shake_left > 0.0:
+		_shake_left = maxf(0.0, _shake_left - delta)
+		var k: float = _shake_strength * (_shake_left / maxf(0.01, shake_time))
+		camera.global_position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * k
+	if delta > 0.0:
+		_fov_add = lerpf(_fov_add, 0.0, 1.0 - exp(-fov_return_rate * delta))
+	camera.fov = _base_fov + _fov_add

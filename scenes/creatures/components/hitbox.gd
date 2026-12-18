@@ -2,6 +2,8 @@ class_name Hitbox
 extends Area3D
 ## 공격 판정 영역 (보스 공격: 레이어 7 → 마스크 5 / 플레이어 무기: 레이어 4 → 마스크 6).
 ## active를 켜는 동안 닿은 Hurtbox에 receive_hit(). 한 번 켜질 때마다 같은 대상은 1회만 맞힌다.
+## "같은 대상" = 같은 HealthComponent (보스 몸통 + 약점처럼 허트박스가 여럿이어도 1회).
+## 같은 프레임에 여러 부위가 겹치면 damage_multiplier가 가장 큰 부위(약점)를 맞힌다.
 ## active는 AnimationPlayer 트랙으로 켜고 끈다 (CLAUDE.md: 히트박스 on/off는 애니메이션으로).
 
 signal hit(hurtbox: Hurtbox, damage_dealt: float)
@@ -24,7 +26,7 @@ var source: Node
 		if is_node_ready():
 			_apply_active()
 
-var _already_hit: Dictionary[Hurtbox, bool] = {}
+var _already_hit: Dictionary[Object, bool] = {}
 
 
 func _ready() -> void:
@@ -57,24 +59,37 @@ func _physics_process(_delta: float) -> void:
 func _check_overlaps() -> void:
 	if not active or not monitoring:
 		return
+	# 대상(체력)별로 배율이 가장 큰 부위 하나만
+	var best: Dictionary[Object, Hurtbox] = {}
 	for area: Area3D in get_overlapping_areas():
-		_try_hit(area)
+		var hurtbox: Hurtbox = area as Hurtbox
+		if hurtbox == null:
+			continue
+		var key: Object = _target_key(hurtbox)
+		if _already_hit.has(key):
+			continue
+		var prev: Hurtbox = best.get(key) as Hurtbox
+		if prev == null or hurtbox.damage_multiplier > prev.damage_multiplier:
+			best[key] = hurtbox
+	for key: Object in best.keys():
+		_hit(key, best[key])
 
 
-func _on_area_entered(area: Area3D) -> void:
+func _on_area_entered(_area: Area3D) -> void:
+	# 같은 물리 스텝에 여러 부위가 들어오면 시그널이 하나씩 오므로, 다 들어온 뒤 한 번에 판정
 	if active:
-		_try_hit(area)
+		_check_overlaps.call_deferred()
 
 
-func _try_hit(area: Area3D) -> void:
-	var hurtbox: Hurtbox = area as Hurtbox
-	if hurtbox == null or _already_hit.has(hurtbox):
-		return
+func _hit(key: Object, hurtbox: Hurtbox) -> void:
+	_already_hit[key] = true
 	if hurtbox.is_invincible():
 		# 회피 무적: 이번 활성 구간 동안 다시 맞히지 않음 (흘려낸 공격)
-		_already_hit[hurtbox] = true
 		hurtbox.receive_hit(damage, source, stagger)
 		return
-	_already_hit[hurtbox] = true
 	var dealt: float = hurtbox.receive_hit(damage, source, stagger)
 	hit.emit(hurtbox, dealt)
+
+
+static func _target_key(hurtbox: Hurtbox) -> Object:
+	return hurtbox.health if hurtbox.health != null else hurtbox

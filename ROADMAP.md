@@ -29,7 +29,10 @@
 - [x] P4 보스 아레나 그레이박스 (shallow_bay, 지름 60m 원형) — Arena 공용 스크립트, main.tscn 교체, `tests/test_arena.gd`
 - [x] **중간 체크: 헤엄치기·회피가 기분 좋은가?** — OK. 좌우 선회가 경직된 느낌 → 4단계 아트 패스에서 머리·몸통 연결 회전으로 해결 예정
 - [x] P5 Boss 베이스 + BossAttack 리소스 + 샌드백 보스 — 상태머신·페이즈·경직/그로기, Hitbox, 데미지 숫자, `tests/test_boss_dummy.tscn`(F6), `tests/test_boss.gd`
-- [ ] P6 황새치 무기: 베기 3연타 + 돌진 베기 + 경직 누적 + 피격 연출
+- [x] P6 황새치 무기: 베기 3연타 + 돌진 베기 + 경직 누적 + 피격 연출 + **칼춤 후퇴**(DESIGN 4-1: 베기 → S 회전 후퇴 → 공격 역류 찌르기)
+  — WeaponMove 리소스 + WeaponBase 동작 실행기(애니메이션 트랙 자동 생성), SwordfishBill, 히트스톱·카메라 흔들림·FOV 킥·파티클, S 후진 수영,
+    `tests/test_swordfish_bill.gd`, `tests/test_boss_dummy.tscn`(F6)
+  - 미정: 소용돌이 베기(4-1 3단, v0.1 제외), 찌르기 중 슈퍼아머(P7 플레이어 경직 생기면 결정), 출혈 누적(시스템 없음)
 - [ ] P7 회복(heal 3회) + 플레이어 피격·사망 + 아레나 즉시 재시작
 - [ ] P8 작살 어부 1페이즈 (작살 투척 / 그물 / 갈고리)
 - [ ] P9 HUD + 보스 체력바 + 보스전 흐름 (등장·승리·일시정지)
