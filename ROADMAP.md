@@ -33,7 +33,10 @@
   — WeaponMove 리소스 + WeaponBase 동작 실행기(애니메이션 트랙 자동 생성), SwordfishBill, 히트스톱·카메라 흔들림·FOV 킥·파티클, S 후진 수영,
 	`tests/test_swordfish_bill.gd`, `tests/test_boss_dummy.tscn`(F6)
   - 미정: 소용돌이 베기(4-1 3단, v0.1 제외), 찌르기 중 슈퍼아머(P7 플레이어 경직 생기면 결정), 출혈 누적(시스템 없음)
-- [ ] P7 회복(heal 3회) + 플레이어 피격·사망 + 아레나 즉시 재시작
+- [x] P7 회복(heal 3회) + 플레이어 피격·사망 + 아레나 즉시 재시작
+  — HealComponent(R, 1초 시전·이동 50%·맞으면 끊김·횟수 선소모), 피격 = 히트스톱 + 경직 0.3초 + 넉백(SwimMotor.stun),
+    WeaponMove.super_armor, BossFight(슬로모 → ResultScreen → R/자동 2초 재시작, 리로드 없이 Boss.reset_fight·Creature.revive),
+    main.tscn에 샌드백 보스 + BossFight (P8에서 작살 어부로 교체), `tests/test_heal_hit_death.gd`
 - [ ] P8 작살 어부 1페이즈 (작살 투척 / 그물 / 갈고리)
 - [ ] P9 HUD + 보스 체력바 + 보스전 흐름 (등장·승리·일시정지)
 - [ ] **Jason 플레이 테스트 10판+ → "억울하게 죽은 순간" 메모 → 수정** (아트 넣기 전에!)

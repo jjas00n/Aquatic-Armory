@@ -19,6 +19,8 @@ signal groggy_started
 signal groggy_ended
 signal damaged(amount: float, weak: bool)
 signal died
+## reset_fight() 후 (아레나 재시작)
+signal fight_reset
 
 enum State { IDLE, TELEGRAPH, ATTACK, RECOVERY, GROGGY, DEAD }
 
@@ -80,6 +82,8 @@ var _pitch: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _body_material: StandardMaterial3D
 var _hurtboxes: Array[Hurtbox] = []
+var _spawn_transform: Transform3D
+var _death_tween: Tween
 
 @onready var health: HealthComponent = %HealthComponent
 @onready var body_mesh: MeshInstance3D = %BodyMesh
@@ -99,9 +103,8 @@ func _ready() -> void:
 		_rng.seed = rng_seed
 	else:
 		_rng.randomize()
-	var euler: Vector3 = global_basis.get_euler()
-	_yaw = euler.y
-	_pitch = euler.x
+	_spawn_transform = global_transform
+	_sync_angles()
 
 	health.setup(max_health)
 	health.damaged.connect(_on_health_damaged)
@@ -368,9 +371,41 @@ func _on_health_died() -> void:
 	_update_glow()
 	died.emit()
 	# 임시 사망 연출: 천천히 가라앉으며 기울어짐 (아트 패스에서 교체)
-	var tween: Tween = create_tween().set_parallel(true)
-	tween.tween_property(self, "position:y", position.y - 3.0, 2.5).set_ease(Tween.EASE_IN)
-	tween.tween_property(self, "rotation:z", 1.2, 2.5)
+	_death_tween = create_tween().set_parallel(true)
+	_death_tween.tween_property(self, "position:y", position.y - 3.0, 2.5).set_ease(Tween.EASE_IN)
+	_death_tween.tween_property(self, "rotation:z", 1.2, 2.5)
+
+
+## 아레나 재시작: 처음 자리·체력·페이즈·경직으로 되돌림 (씬 리로드 없이).
+func reset_fight() -> void:
+	if _death_tween != null:
+		_death_tween.kill()
+		_death_tween = null
+	_interrupt_attack()
+	global_transform = _spawn_transform
+	velocity = Vector3.ZERO
+	_sync_angles()
+	health.damage_multiplier = 1.0
+	health.setup(max_health)
+	phase = 1
+	stagger = 0.0
+	_pending_stagger = 0.0
+	_since_last_hit = 999.0
+	_flash_timer = 0.0
+	_last_hurtbox = null
+	_cooldowns.clear()
+	if not is_in_group(GROUP_LOCKABLE):
+		add_to_group(GROUP_LOCKABLE)
+	stagger_changed.emit(stagger, stagger_max)
+	_enter_idle()
+	_update_glow()
+	fight_reset.emit()
+
+
+func _sync_angles() -> void:
+	var euler: Vector3 = global_basis.get_euler()
+	_yaw = euler.y
+	_pitch = euler.x
 
 
 # --- 초기화 -------------------------------------------------------------------------

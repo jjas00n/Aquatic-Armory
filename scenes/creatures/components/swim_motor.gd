@@ -6,6 +6,8 @@ extends Node
 ##   start_dash() / stop_dash() : 누르는 동안 유지되는 대시 (무적 없음)
 ##   dodge(dir)   : 순간 돌진 + 무적 프레임
 ##   set_external_velocity() : 무기 동작(돌진·후퇴) 동안 속도를 직접 지정 (수영·대시·회피 대신)
+##   stun(time, knockback)   : 피격 경직 — 넉백 속도로 밀려나며 조작 불가
+##   speed_multiplier        : 수영 최고 속도 배율 (회복 시전 중 0.5 등)
 ## 스태미나는 Creature의 공용 StaminaComponent에서 소모한다.
 ## roll은 항상 0 (멀미 방지). 수치는 전부 CreatureData에서 읽는다.
 
@@ -19,6 +21,11 @@ const MAX_PITCH: float = deg_to_rad(80.0)
 
 ## 이 속도 아래로 떨어지면 완전히 멈춤 (미세 떨림 방지)
 @export var stop_threshold: float = 0.05
+## 경직 중 넉백 감속 (클수록 빨리 멈춤)
+@export var stun_drag: float = 6.0
+
+## 수영 최고 속도 배율 (회복 시전 중 등)
+var speed_multiplier: float = 1.0
 
 var move_input: Vector3 = Vector3.ZERO
 var target_yaw: float = 0.0
@@ -38,6 +45,7 @@ var _iframe_timer: float = 0.0
 var _dodge_exit_pending: bool = false
 var _external_active: bool = false
 var _external_velocity: Vector3 = Vector3.ZERO
+var _stun_timer: float = 0.0
 
 
 func setup(creature: Creature) -> void:
@@ -61,6 +69,8 @@ func sync_to_body() -> void:
 	_dodging = false
 	_dodge_exit_pending = false
 	_external_active = false
+	_stun_timer = 0.0
+	speed_multiplier = 1.0
 	_dash_cooldown = 0.0
 	_dodge_cooldown = 0.0
 	if _iframe_timer > 0.0:
@@ -89,7 +99,8 @@ func look_toward(direction: Vector3) -> void:
 # --- 대시 ------------------------------------------------------------------
 
 func can_dash() -> bool:
-	return (_is_alive() and not _dashing and not _dodging and not _external_active and _dash_cooldown <= 0.0
+	return (_is_alive() and not _dashing and not _dodging and not _external_active and _stun_timer <= 0.0
+		and _dash_cooldown <= 0.0
 		and _creature.stamina.has(_creature.data.dash_stamina_cost))
 
 
@@ -129,7 +140,7 @@ func get_dash_cooldown_ratio() -> float:
 # --- 회피 ------------------------------------------------------------------
 
 func can_dodge() -> bool:
-	return (_is_alive() and not _dodging and _dodge_cooldown <= 0.0
+	return (_is_alive() and not _dodging and _stun_timer <= 0.0 and _dodge_cooldown <= 0.0
 		and _creature.stamina.has(_creature.data.dodge_stamina_cost))
 
 
@@ -189,6 +200,25 @@ func grant_iframes(duration: float) -> void:
 		_set_iframes(duration)
 
 
+# --- 피격 경직 ----------------------------------------------------------------
+
+## 경직: duration 동안 조작 불가, knockback 속도로 밀려남 (물 저항으로 감속). 대시·회피·무기 이동은 끊김.
+func stun(duration: float, knockback: Vector3) -> void:
+	stop_dash()
+	if _dodging:
+		_dodging = false
+		_dodge_exit_pending = false
+		_dodge_cooldown = _creature.data.dodge_cooldown
+		dodge_ended.emit()
+	_external_active = false
+	_stun_timer = maxf(_stun_timer, duration)
+	_creature.velocity = knockback
+
+
+func is_stunned() -> bool:
+	return _stun_timer > 0.0
+
+
 # --- 물리 ------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
@@ -201,7 +231,10 @@ func _physics_process(delta: float) -> void:
 		stop_dash()
 	var intent: Vector3 = Vector3.ZERO if _creature.is_dead() else move_input
 	_update_rotation(delta)
-	if _external_active:
+	if _stun_timer > 0.0:
+		_stun_timer = maxf(0.0, _stun_timer - delta)
+		_creature.velocity *= exp(-stun_drag * delta)
+	elif _external_active:
 		_creature.velocity = _external_velocity
 	elif _dodging:
 		_update_dodge(delta)
@@ -267,9 +300,10 @@ func _update_swim(intent: Vector3, delta: float) -> void:
 	if wish.length_squared() > 1.0:
 		wish = wish.normalized()
 	var v: Vector3 = _creature.velocity
-	if wish.length_squared() > 0.0001 and v.length() <= data.max_speed + 0.01:
+	var max_speed: float = data.max_speed * speed_multiplier
+	if wish.length_squared() > 0.0001 and v.length() <= max_speed + 0.01:
 		# 추진: 목표 속도로 가속 (방향 전환도 같은 가속도로)
-		v = v.move_toward(wish * data.max_speed, data.acceleration * delta)
+		v = v.move_toward(wish * max_speed, data.acceleration * delta)
 	else:
 		# 관성 + 물 저항: 손 뗐거나 대시 직후 최고속도를 넘었을 때 지수 감속
 		v *= exp(-data.water_drag * delta)

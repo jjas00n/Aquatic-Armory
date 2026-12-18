@@ -4,7 +4,9 @@ extends Node
 ## Creature의 자식으로 둔다.
 ##   마우스 = 시선(yaw/pitch), W = 전진 (위/아래는 고개를 들고 숙여서), A/D = 좌우 선회
 ##   Shift = 누르는 동안 대시 (떼면 중단), Space = 회피, S = 후진 수영 (무기 동작 창 안이면 무기 동작)
-##   좌클릭 = 공격, Q = 특수 — 무기(WeaponBase)가 콤보 규칙을 정함
+##   좌클릭 = 공격, Q = 특수 — 무기(WeaponBase)가 콤보 규칙을 정함, R = 회복
+## 피격 경직(motor.is_stunned) 중엔 모든 행동 불가 — 버퍼에 남은 입력은 경직이 풀리면 실행.
+## 회복 시전 중엔 이동만 (느리게), 공격·회피·대시 불가.
 ##   우클릭(누르는 동안) = 1인칭 조준, 휠클릭 = 록온 토글
 ## 록온 중: 몸이 대상을 향하고, A/D = 대상 주위 공전, W = 접근, 마우스 좌우 = 부위 전환.
 ## 회피·공격·특수·S는 입력 버퍼(input_buffer_time)로 "아직 못 하는 순간"에 누른 입력도 기억한다.
@@ -174,13 +176,20 @@ func _handle_actions(delta: float, turn: float) -> void:
 	var motor: SwimMotor = creature.motor
 	var weapon: WeaponBase = creature.weapon
 	_buffer.tick(delta)
-	for action: StringName in [&"dodge", &"attack", &"special", &"swim_back"]:
+	for action: StringName in [&"dodge", &"attack", &"special", &"swim_back", &"heal"]:
 		if Input.is_action_just_pressed(action):
 			_buffer.push(action)
 	if not Input.is_action_pressed(&"swim_back"):
 		_back_press_used = false
 
-	if weapon != null:
+	if motor.is_stunned() or creature.is_dead():
+		motor.stop_dash()
+		return
+	if _buffer.has(&"heal") and creature.heal.try_start():
+		_buffer.consume(&"heal")
+	var healing: bool = creature.heal.is_casting()
+
+	if weapon != null and not healing:
 		if _buffer.has(&"swim_back") and weapon.try_back():
 			_buffer.consume(&"swim_back")
 			_back_press_used = true
@@ -189,7 +198,7 @@ func _handle_actions(delta: float, turn: float) -> void:
 		if _buffer.has(&"special") and weapon.try_special():
 			_buffer.consume(&"special")
 
-	if _buffer.has(&"dodge") and motor.can_dodge():
+	if _buffer.has(&"dodge") and motor.can_dodge() and not healing:
 		var busy: bool = weapon != null and weapon.is_busy()
 		if not busy or weapon.can_dodge_cancel():
 			_buffer.consume(&"dodge")
@@ -203,6 +212,6 @@ func _handle_actions(delta: float, turn: float) -> void:
 	if not Input.is_action_pressed(&"dash"):
 		_dash_press_used = false
 		motor.stop_dash()
-	elif not _dash_press_used and not _weapon_busy() and motor.can_dash():
+	elif not _dash_press_used and not _weapon_busy() and not healing and motor.can_dash():
 		_dash_press_used = true
 		motor.start_dash()

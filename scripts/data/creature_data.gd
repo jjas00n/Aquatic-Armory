@@ -59,3 +59,21 @@ extends Resource
 ## WeaponBase를 상속한 무기 씬. WeaponMount 아래에 생성된다.
 @export var weapon_scene: PackedScene
 @export var base_attack: float = 10.0
+
+@export_group("Heal")
+## 아레나마다 회복 횟수 (재시작 시 리셋)
+@export var heal_charges: int = 3
+## 시전 시간 (초). 맞으면 끊기고 횟수는 이미 소모됨
+@export var heal_cast_time: float = 1.0
+## 최대 체력 대비 회복량
+@export_range(0.0, 1.0, 0.05) var heal_ratio: float = 0.4
+## 시전 중 이동 속도 배율
+@export_range(0.0, 1.0, 0.05) var heal_move_multiplier: float = 0.5
+
+@export_group("Hit Reaction")
+## 경직치가 있는 공격에 맞았을 때 조작 불가 시간 (초)
+@export var hitstun_time: float = 0.3
+## 넉백 속도 (m/s, 경직치 20 기준. 경직치에 비례 ×0.5~×2)
+@export var knockback_speed: float = 8.0
+## 맞았을 때 히트스톱 (초, 플레이어만)
+@export var hit_stop_on_hurt: float = 0.06

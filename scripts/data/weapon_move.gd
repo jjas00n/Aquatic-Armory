@@ -48,6 +48,8 @@ enum Direction { NONE, FORWARD, BACKWARD }
 @export var iframes_end: float = -1.0
 ## 시작할 때 카메라 FOV 순간 확대 (도)
 @export var fov_kick: float = 0.0
+## 이 동작 중엔 맞아도 경직·넉백 없음 (피해는 받음)
+@export var super_armor: bool = false
 ## 시작/끝에 물보라
 @export var start_splash: bool = false
 @export var end_splash: bool = false

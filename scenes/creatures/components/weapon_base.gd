@@ -347,9 +347,10 @@ func _is_owner_alive() -> bool:
 	return creature != null and not creature.is_dead()
 
 
-## 살아 있고 회피 중이 아님 (동작을 새로 시작할 수 있는 몸 상태)
+## 살아 있고 회피·경직·회복 시전 중이 아님 (동작을 새로 시작할 수 있는 몸 상태)
 func _is_owner_free() -> bool:
-	return _is_owner_alive() and not creature.motor.is_dodging()
+	return (_is_owner_alive() and not creature.motor.is_dodging() and not creature.motor.is_stunned()
+		and not creature.heal.is_casting())
 
 
 @abstract func _perform_attack() -> void

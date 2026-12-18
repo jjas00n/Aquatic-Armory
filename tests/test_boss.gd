@@ -18,6 +18,8 @@ var _died: bool = false
 func _initialize() -> void:
 	_player = PLAYER_SCENE.instantiate() as Creature
 	root.add_child(_player)
+	# 헤드리스는 프레임이 실제 시간보다 빨리 돌아 피격 히트스톱(실제 시간)이 타이밍을 늘림 → 끔
+	_player.data.hit_stop_on_hurt = 0.0
 	_boss = BOSS_SCENE.instantiate() as Boss
 	_boss.rng_seed = 42
 	root.add_child(_boss)

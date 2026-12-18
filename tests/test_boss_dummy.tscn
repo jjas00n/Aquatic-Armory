@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://scenes/arenas/shallow_bay.tscn" id="2_arena"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://scenes/bosses/sandbag/sandbag_boss.tscn" id="4_boss"]
+[ext_resource type="Script" path="res://scenes/arenas/boss_fight.gd" id="5_fight"]
+[ext_resource type="PackedScene" path="res://scenes/ui/result_screen.tscn" id="6_result"]
 
 [node name="TestBossDummy" type="Node3D" unique_id=84092331]
 script = ExtResource("1_test")
@@ -49,20 +51,14 @@ offset_top = -40.0
 offset_right = 1100.0
 offset_bottom = -12.0
 theme_override_font_sizes/font_size = 16
-text = "좌클릭 베기 3연타 · Q 돌진 베기 · 베기 직후 S = 회전 후퇴(무적) → 좌클릭 = 역류 찌르기 · 휠클릭 록온(노란 약점 ×2) · Space 회피"
+text = "좌클릭 베기 3연타 · Q 돌진 베기 · 베기 직후 S = 회전 후퇴(무적) → 좌클릭 = 역류 찌르기 · 휠클릭 록온(노란 약점 ×2) · Space 회피 · R 회복(3회)"
 
-[node name="Banner" type="Label" parent="UI" unique_id=1191311336]
+[node name="ResultScreen" parent="." instance=ExtResource("6_result")]
+
+[node name="BossFight" type="Node" parent="." node_paths=PackedStringArray("arena", "player", "boss", "result_screen")]
 unique_name_in_owner = true
-visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = -60.0
-offset_right = 300.0
-offset_bottom = 20.0
-theme_override_font_sizes/font_size = 56
-text = "처치!"
-horizontal_alignment = 1
+script = ExtResource("5_fight")
+arena = NodePath("../Arena")
+player = NodePath("../Player")
+boss = NodePath("../SandbagBoss")
+result_screen = NodePath("../ResultScreen")

@@ -8,6 +8,10 @@ signal died(creature: Creature)
 signal damaged(amount: float, source: Node)
 ## teleport() 후 (컨트롤러·카메라가 시선을 다시 맞추도록)
 signal teleported
+## 경직치 있는 공격에 맞아 경직·넉백됨
+signal hit_stunned(source: Node)
+## revive() 후 (아레나 재시작)
+signal revived
 
 const LAYER_WORLD: int = 1
 const LAYER_PLAYER: int = 2
@@ -18,6 +22,11 @@ const LAYER_BOSS_WEAKPOINT: int = 6
 ## 회피 무적 동안 몸이 빛나는 색
 const IFRAME_GLOW: Color = Color(0.8, 0.95, 1.0)
 const IFRAME_ALPHA: float = 0.5
+## 맞았을 때 번쩍이는 색 / 시간
+const HURT_GLOW: Color = Color(1.0, 0.15, 0.1)
+const HURT_FLASH_TIME: float = 0.12
+## 넉백 기준 경직치 (이 값일 때 knockback_speed 그대로)
+const KNOCKBACK_REF_STAGGER: float = 20.0
 
 @export var data: CreatureData
 ## 무적 동안 몸을 반투명하게 (끄면 발광만)
@@ -33,6 +42,7 @@ var weapon: WeaponBase = null
 
 @onready var health: HealthComponent = %HealthComponent
 @onready var stamina: StaminaComponent = %StaminaComponent
+@onready var heal: HealComponent = %HealComponent
 @onready var motor: SwimMotor = %SwimMotor
 @onready var hurtbox: Hurtbox = %Hurtbox
 @onready var model: Node3D = %Model
@@ -46,6 +56,9 @@ var weapon: WeaponBase = null
 
 var _body_material: StandardMaterial3D
 var _custom_model: Node3D
+var _iframes_on: bool = false
+var _hurt_flash: float = 0.0
+var _death_tween: Tween
 
 
 func _ready() -> void:
@@ -66,6 +79,8 @@ func _ready() -> void:
 	motor.dodge_started.connect(_on_dodge_started)
 	motor.dodge_ended.connect(_on_dodge_ended)
 	motor.iframes_changed.connect(_on_iframes_changed)
+	heal.setup(self)
+	hurtbox.hit_received.connect(_on_hurtbox_hit)
 
 
 # --- 스탯 조회 --------------------------------------------------------------
@@ -107,6 +122,62 @@ func set_first_person_view(enabled: bool) -> void:
 		_custom_model.visible = not enabled
 	else:
 		graybox_body.visible = not enabled
+
+
+## 되살리기 (아레나 재시작): 체력·스태미나·회복 횟수 채우고 xform으로 이동.
+func revive(xform: Transform3D) -> void:
+	if _death_tween != null:
+		_death_tween.kill()
+		_death_tween = null
+	model.rotation = Vector3.ZERO
+	model.position = Vector3.ZERO
+	if weapon != null:
+		weapon.cancel()
+	health.invincible = false
+	health.setup(data.max_health)
+	stamina.setup(data.max_stamina, data.stamina_regen, data.stamina_regen_delay)
+	heal.reset()
+	_hurt_flash = 0.0
+	teleport(xform)
+	_refresh_glow()
+	revived.emit()
+
+
+## 지금 경직 면역인가 (무기 동작의 슈퍼아머)
+func has_super_armor() -> bool:
+	return weapon != null and weapon.current_move != null and weapon.current_move.super_armor
+
+
+func _process(delta: float) -> void:
+	if _hurt_flash > 0.0:
+		_hurt_flash = maxf(0.0, _hurt_flash - delta)
+		_refresh_glow()
+	elif heal != null and heal.is_casting():
+		_refresh_glow()
+
+
+# --- 피격 ------------------------------------------------------------------
+
+## Hurtbox가 피해를 넣기 "전에" 부름 (무적이면 안 불림)
+func _on_hurtbox_hit(_damage: float, source: Node, stagger_amount: float) -> void:
+	if is_dead():
+		return
+	_hurt_flash = HURT_FLASH_TIME
+	_refresh_glow()
+	if is_player:
+		HitStop.apply(get_tree(), data.hit_stop_on_hurt)
+	if stagger_amount <= 0.0 or has_super_armor():
+		return
+	if weapon != null:
+		weapon.cancel()
+	heal.interrupt()
+	var dir: Vector3 = get_forward() * -1.0
+	var src: Node3D = source as Node3D
+	if src != null and src.global_position.distance_squared_to(global_position) > 0.01:
+		dir = src.global_position.direction_to(global_position)
+	var scale_k: float = clampf(stagger_amount / KNOCKBACK_REF_STAGGER, 0.5, 2.0)
+	motor.stun(data.hitstun_time, dir * data.knockback_speed * scale_k)
+	hit_stunned.emit(source)
 
 
 # --- 내부 ------------------------------------------------------------------
@@ -161,6 +232,10 @@ func _on_health_damaged(amount: float, source: Node) -> void:
 
 func _on_health_died() -> void:
 	died.emit(self)
+	# 임시 사망 연출: 배를 뒤집으며 천천히 가라앉음 (아트 패스에서 교체). 모델만 — 카메라 roll 고정 유지
+	_death_tween = create_tween().set_parallel(true)
+	_death_tween.tween_property(model, "rotation:z", PI, 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_death_tween.tween_property(model, "position:y", -0.6, 1.5)
 
 
 # --- 회피 시각 피드백 ---------------------------------------------------------
@@ -175,9 +250,30 @@ func _on_dodge_ended() -> void:
 
 
 func _on_iframes_changed(active: bool) -> void:
+	_iframes_on = active
+	_refresh_glow()
 	if _body_material != null:
-		_body_material.emission_enabled = active
 		# 무적 동안 살짝 반투명 (DESIGN 4-1: 디버그 겸 피드백)
 		_body_material.transparency = (BaseMaterial3D.TRANSPARENCY_ALPHA if active and iframe_translucent
 			else BaseMaterial3D.TRANSPARENCY_DISABLED)
 		_body_material.albedo_color.a = IFRAME_ALPHA if active and iframe_translucent else 1.0
+
+
+## 몸 발광: 피격(빨강) > 무적(흰빛) > 회복 시전(초록 맥동) > 없음
+func _refresh_glow() -> void:
+	if _body_material == null:
+		return
+	var col: Color = Color.BLACK
+	var energy: float = 0.0
+	if _hurt_flash > 0.0:
+		col = HURT_GLOW
+		energy = 2.5
+	elif _iframes_on:
+		col = IFRAME_GLOW
+		energy = 1.0
+	elif heal != null and heal.is_casting():
+		col = HealComponent.GLOW_COLOR
+		energy = 0.6 + 0.5 * sin(Time.get_ticks_msec() * 0.015)
+	_body_material.emission_enabled = energy > 0.0
+	_body_material.emission = col
+	_body_material.emission_energy_multiplier = energy
