@@ -14,6 +14,8 @@ signal hit_evaded(damage: float, source: Node)
 @export_range(1, 32) var layer: int = 5
 ## 이 부위에 들어가는 피해 배율 (약점이면 > 1)
 @export var damage_multiplier: float = 1.0
+## 이 부위에 들어가는 경직치 배율 (산소통 ×2 등)
+@export var stagger_multiplier: float = 1.0
 ## 약점 부위 표시 (데미지 숫자 색 등)
 @export var is_weakpoint: bool = false
 

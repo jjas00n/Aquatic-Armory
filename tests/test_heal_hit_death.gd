@@ -1,6 +1,6 @@
 extends SceneTree
 ## 헤드리스 검증: P7 회복 · 피격(경직·넉백·히트스톱·슈퍼아머) · 사망 → 결과 화면 → 즉시 재시작 · 처치.
-## main.tscn(아레나 + 플레이어 + 샌드백 + BossFight)을 그대로 띄워서 확인.
+## main.tscn(아레나 + 플레이어 + 작살 어부 + BossFight)을 그대로 띄워서 확인.
 ## 실행: godot --headless --fixed-fps 60 --path . --script res://tests/test_heal_hit_death.gd
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
@@ -22,7 +22,7 @@ func _initialize() -> void:
 	await process_frame
 	await _frames(2)
 	_player = _main.get_node(^"Player") as Creature
-	_boss = _main.get_node(^"SandbagBoss") as Boss
+	_boss = _main.get_node(^"HarpoonDiver") as Boss
 	_fight = _main.get_node(^"BossFight") as BossFight
 	_screen = _main.get_node(^"ResultScreen") as ResultScreen
 	_boss.set_physics_process(false)  # 보스 AI 정지 (직접 때리고 죽임)

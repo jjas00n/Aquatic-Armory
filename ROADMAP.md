@@ -35,9 +35,13 @@
   - 미정: 소용돌이 베기(4-1 3단, v0.1 제외), 찌르기 중 슈퍼아머(P7 플레이어 경직 생기면 결정), 출혈 누적(시스템 없음)
 - [x] P7 회복(heal 3회) + 플레이어 피격·사망 + 아레나 즉시 재시작
   — HealComponent(R, 1초 시전·이동 50%·맞으면 끊김·횟수 선소모), 피격 = 히트스톱 + 경직 0.3초 + 넉백(SwimMotor.stun),
-    WeaponMove.super_armor, BossFight(슬로모 → ResultScreen → R/자동 2초 재시작, 리로드 없이 Boss.reset_fight·Creature.revive),
-    main.tscn에 샌드백 보스 + BossFight (P8에서 작살 어부로 교체), `tests/test_heal_hit_death.gd`
-- [ ] P8 작살 어부 1페이즈 (작살 투척 / 그물 / 갈고리)
+	WeaponMove.super_armor, BossFight(슬로모 → ResultScreen → R/자동 2초 재시작, 리로드 없이 Boss.reset_fight·Creature.revive),
+	main.tscn에 샌드백 보스 + BossFight (P8에서 작살 어부로 교체), `tests/test_heal_hit_death.gd`
+- [x] P8 작살 어부 1페이즈 (DESIGN 7장 B1 개정판: 잠수부 — 작살 3연찌르기 / 작살 던지기 → 작살 뽑기, 산소통 약점)
+  — Boss 확장: BossAttack.active_windows(다단·타별 배율)·follow_up·selectable, BossAttackRig 훅, Hurtbox.stagger_multiplier,
+    HarpoonRig(줄 달린 투사체·바위=cover에 꽂힘), ThrustRig, main.tscn 보스 교체, `tests/test_harpoon_diver.gd`
+  - 바위에 꽂힘 [결정 필요] → `HarpoonRig.stuck_bonus_enabled`(기본 켬): 뽑기 실패 + 후딜 +2초. "헤엄쳐 가서 뽑기"는 미구현
+  - 2페이즈(씨 스쿠터)·3페이즈(구형 그물)는 v0.1 범위 밖 — 지금은 체력 전체가 1페이즈
 - [ ] P9 HUD + 보스 체력바 + 보스전 흐름 (등장·승리·일시정지)
 - [ ] **Jason 플레이 테스트 10판+ → "억울하게 죽은 순간" 메모 → 수정** (아트 넣기 전에!)
 

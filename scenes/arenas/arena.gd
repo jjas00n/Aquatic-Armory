@@ -8,6 +8,8 @@ extends Node3D
 
 const LAYER_WORLD: int = 1
 const PLAYER_GROUP: StringName = &"player"
+## 엄폐물 (작살 등 투사체가 꽂힘). Rocks 아래 자식이 자동으로 들어감
+const COVER_GROUP: StringName = &"cover"
 
 @export_group("Shape")
 ## 아레나 반지름 (m). 경계벽이 여기에 선다.
@@ -51,6 +53,10 @@ func _ready() -> void:
 	_build_floor()
 	_build_surface()
 	_build_boundary()
+	var rocks: Node = get_node_or_null(^"Rocks")
+	if rocks != null:
+		for rock: Node in rocks.get_children():
+			rock.add_to_group(COVER_GROUP)
 
 
 func get_spawn_transform() -> Transform3D:

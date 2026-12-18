@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BossAttack" format=3]
+
+[ext_resource type="Script" path="res://scenes/bosses/boss_attack.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+display_name = "작살 3연찌르기"
+rig_name = &"Thrust"
+telegraph_time = 0.6
+recovery_time = 1.0
+active_windows = PackedVector3Array(0, 0.15, 1, 0.35, 0.5, 1, 1.2, 1.4, 1.6)
+damage = 14.0
+stagger = 15.0
+min_range = 0.0
+max_range = 8.0
+weight = 1.0
+cooldown = 1.0
+track_target_during_telegraph = true
+lunge_speed = 4.0

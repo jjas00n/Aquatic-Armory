@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/arenas/shallow_bay.tscn" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_player"]
-[ext_resource type="PackedScene" path="res://scenes/bosses/sandbag/sandbag_boss.tscn" id="3_boss"]
+[ext_resource type="PackedScene" path="res://scenes/bosses/harpoon_diver/harpoon_diver.tscn" id="3_boss"]
 [ext_resource type="Script" path="res://scenes/arenas/boss_fight.gd" id="4_fight"]
 [ext_resource type="PackedScene" path="res://scenes/ui/result_screen.tscn" id="5_result"]
 
@@ -13,7 +13,7 @@
 [node name="Player" parent="." instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -8, 22)
 
-[node name="SandbagBoss" parent="." instance=ExtResource("3_boss")]
+[node name="HarpoonDiver" parent="." instance=ExtResource("3_boss")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -9, 4)
 
 [node name="ResultScreen" parent="." instance=ExtResource("5_result")]
@@ -22,5 +22,5 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -9, 4)
 script = ExtResource("4_fight")
 arena = NodePath("../Arena")
 player = NodePath("../Player")
-boss = NodePath("../SandbagBoss")
+boss = NodePath("../HarpoonDiver")
 result_screen = NodePath("../ResultScreen")

@@ -17,6 +17,8 @@ signal hit(hurtbox: Hurtbox, damage_dealt: float)
 
 ## 이 히트박스의 주인 (피해 출처로 전달)
 var source: Node
+## true면 active여도 판정 안 함 (멈춘 투사체 등 — 코드가 상황에 따라 끔)
+var suppressed: bool = false
 
 @export var active: bool = false:
 	set(value):
@@ -57,7 +59,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _check_overlaps() -> void:
-	if not active or not monitoring:
+	if not active or not monitoring or suppressed:
 		return
 	# 대상(체력)별로 배율이 가장 큰 부위 하나만
 	var best: Dictionary[Object, Hurtbox] = {}

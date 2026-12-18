@@ -1,0 +1,299 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/bosses/boss.gd" id="1_boss"]
+[ext_resource type="Resource" path="res://data/bosses/harpoon_diver/thrust_combo.tres" id="2_thrust"]
+[ext_resource type="Resource" path="res://data/bosses/harpoon_diver/harpoon_throw.tres" id="3_throw"]
+[ext_resource type="Resource" path="res://data/bosses/harpoon_diver/harpoon_pull.tres" id="4_pull"]
+[ext_resource type="Script" path="res://scenes/creatures/components/health_component.gd" id="5_health"]
+[ext_resource type="Script" path="res://scenes/creatures/components/hurtbox.gd" id="6_hurtbox"]
+[ext_resource type="Script" path="res://scenes/creatures/components/hitbox.gd" id="7_hitbox"]
+[ext_resource type="Script" path="res://scripts/lock_on_point.gd" id="8_point"]
+[ext_resource type="Script" path="res://scenes/bosses/boss_attack.gd" id="9_attack"]
+[ext_resource type="Script" path="res://scenes/bosses/harpoon_diver/thrust_rig.gd" id="10_thrust_rig"]
+[ext_resource type="Script" path="res://scenes/bosses/harpoon_diver/harpoon_rig.gd" id="11_harpoon_rig"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_body"]
+radius = 0.45
+height = 2.0
+
+[sub_resource type="CapsuleShape3D" id="Shape_hurt"]
+radius = 0.55
+height = 2.2
+
+[sub_resource type="SphereShape3D" id="Shape_tank"]
+radius = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_suit"]
+albedo_color = Color(0.16, 0.2, 0.26, 1)
+
+[sub_resource type="CapsuleMesh" id="Mesh_body"]
+radius = 0.45
+height = 2.0
+radial_segments = 12
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Mat_helmet"]
+albedo_color = Color(0.55, 0.5, 0.42, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="SphereMesh" id="Mesh_head"]
+material = SubResource("Mat_helmet")
+radius = 0.32
+height = 0.64
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="Mat_visor"]
+albedo_color = Color(1, 0.9, 0.55, 1)
+emission_enabled = true
+emission = Color(1, 0.85, 0.5, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="SphereMesh" id="Mesh_visor"]
+material = SubResource("Mat_visor")
+radius = 0.18
+height = 0.24
+radial_segments = 10
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Mat_tank"]
+albedo_color = Color(1, 0.78, 0.15, 1)
+emission_enabled = true
+emission = Color(1, 0.65, 0.1, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="CylinderMesh" id="Mesh_tank"]
+material = SubResource("Mat_tank")
+top_radius = 0.22
+bottom_radius = 0.22
+height = 1.0
+radial_segments = 10
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_fin"]
+albedo_color = Color(0.1, 0.1, 0.12, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_fin"]
+material = SubResource("Mat_fin")
+size = Vector3(0.7, 0.05, 0.55)
+
+[sub_resource type="StandardMaterial3D" id="Mat_harpoon"]
+albedo_color = Color(0.75, 0.75, 0.8, 1)
+metallic = 0.8
+roughness = 0.3
+
+[sub_resource type="CylinderMesh" id="Mesh_shaft"]
+material = SubResource("Mat_harpoon")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 2.0
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Mesh_tip"]
+material = SubResource("Mat_harpoon")
+top_radius = 0.0
+bottom_radius = 0.08
+height = 0.35
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_preview"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.5, 0.1, 0.15)
+
+[sub_resource type="StandardMaterial3D" id="Mat_active"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.1, 0.05, 0.3)
+
+[sub_resource type="BoxShape3D" id="Shape_thrust"]
+size = Vector3(1.4, 1.4, 3.0)
+
+[sub_resource type="BoxMesh" id="Mesh_thrust_active"]
+material = SubResource("Mat_active")
+size = Vector3(1.4, 1.4, 3.0)
+
+[sub_resource type="BoxMesh" id="Mesh_thrust_preview"]
+material = SubResource("Mat_preview")
+size = Vector3(1.4, 1.4, 3.4)
+
+[sub_resource type="BoxShape3D" id="Shape_spear"]
+size = Vector3(0.45, 0.45, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="Mat_aim"]
+transparency = 1
+shading_mode = 0
+no_depth_test = true
+albedo_color = Color(1, 0.1, 0.05, 0.55)
+render_priority = 5
+
+[sub_resource type="BoxMesh" id="Mesh_aim"]
+material = SubResource("Mat_aim")
+size = Vector3(0.07, 0.07, 30)
+
+[sub_resource type="StandardMaterial3D" id="Mat_rope"]
+albedo_color = Color(0.55, 0.45, 0.3, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_rope"]
+material = SubResource("Mat_rope")
+top_radius = 0.02
+bottom_radius = 0.02
+height = 1.0
+radial_segments = 4
+rings = 1
+
+[node name="HarpoonDiver" type="CharacterBody3D"]
+script = ExtResource("1_boss")
+display_name = "작살 어부"
+max_health = 500.0
+attacks = Array[ExtResource("9_attack")]([ExtResource("2_thrust"), ExtResource("3_throw")])
+move_speed = 5.5
+turn_rate = 3.5
+preferred_distance = 6.5
+
+[node name="BodyShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("Shape_body")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+mesh = SubResource("Mesh_body")
+surface_material_override/0 = SubResource("Mat_suit")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, -1.15)
+mesh = SubResource("Mesh_head")
+
+[node name="Visor" type="MeshInstance3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, -0.22)
+mesh = SubResource("Mesh_visor")
+
+[node name="HelmetLight" type="SpotLight3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.3)
+light_color = Color(1, 0.92, 0.7, 1)
+light_energy = 5.0
+spot_range = 18.0
+spot_angle = 22.0
+
+[node name="TankMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.5, 0.3)
+mesh = SubResource("Mesh_tank")
+
+[node name="Fins" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 1.45)
+mesh = SubResource("Mesh_fin")
+
+[node name="HeldHarpoon" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, -0.1, -0.5)
+
+[node name="Shaft" type="MeshInstance3D" parent="HeldHarpoon"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.3)
+mesh = SubResource("Mesh_shaft")
+
+[node name="Tip" type="MeshInstance3D" parent="HeldHarpoon"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1.45)
+mesh = SubResource("Mesh_tip")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+script = ExtResource("6_hurtbox")
+layer = 6
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+shape = SubResource("Shape_hurt")
+
+[node name="TankHurtbox" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0.3)
+script = ExtResource("6_hurtbox")
+layer = 6
+damage_multiplier = 1.5
+stagger_multiplier = 2.0
+is_weakpoint = true
+
+[node name="Shape" type="CollisionShape3D" parent="TankHurtbox"]
+shape = SubResource("Shape_tank")
+
+[node name="Core" type="Marker3D" parent="."]
+script = ExtResource("8_point")
+priority = 1
+
+[node name="Tank" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0.3)
+script = ExtResource("8_point")
+
+[node name="HealthComponent" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_health")
+
+[node name="Attacks" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Thrust" type="Node3D" parent="Attacks" node_paths=PackedStringArray("held_harpoon")]
+script = ExtResource("10_thrust_rig")
+held_harpoon = NodePath("../../HeldHarpoon")
+
+[node name="Hitbox" type="Area3D" parent="Attacks/Thrust" node_paths=PackedStringArray("debug_visual")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.3)
+script = ExtResource("7_hitbox")
+layer = 7
+target_layer = 5
+debug_visual = NodePath("ActiveMesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Attacks/Thrust/Hitbox"]
+shape = SubResource("Shape_thrust")
+
+[node name="ActiveMesh" type="MeshInstance3D" parent="Attacks/Thrust/Hitbox"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Mesh_thrust_active")
+
+[node name="Preview" type="MeshInstance3D" parent="Attacks/Thrust"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.5)
+visible = false
+cast_shadow = 0
+mesh = SubResource("Mesh_thrust_preview")
+
+[node name="Harpoon" type="Node3D" parent="Attacks" node_paths=PackedStringArray("held_harpoon")]
+script = ExtResource("11_harpoon_rig")
+throw_attack = ExtResource("3_throw")
+pull_attack = ExtResource("4_pull")
+held_harpoon = NodePath("../../HeldHarpoon")
+
+[node name="Hand" type="Marker3D" parent="Attacks/Harpoon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.35, -0.9)
+
+[node name="AimLine" type="MeshInstance3D" parent="Attacks/Harpoon/Hand"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -15)
+visible = false
+cast_shadow = 0
+mesh = SubResource("Mesh_aim")
+
+[node name="Hitbox" type="Area3D" parent="Attacks/Harpoon"]
+script = ExtResource("7_hitbox")
+layer = 7
+target_layer = 5
+
+[node name="Shape" type="CollisionShape3D" parent="Attacks/Harpoon/Hitbox"]
+shape = SubResource("Shape_spear")
+
+[node name="Shaft" type="MeshInstance3D" parent="Attacks/Harpoon/Hitbox"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0.2)
+mesh = SubResource("Mesh_shaft")
+
+[node name="Tip" type="MeshInstance3D" parent="Attacks/Harpoon/Hitbox"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.95)
+mesh = SubResource("Mesh_tip")
+
+[node name="Rope" type="MeshInstance3D" parent="Attacks/Harpoon"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Mesh_rope")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+unique_name_in_owner = true

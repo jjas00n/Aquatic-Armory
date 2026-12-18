@@ -9,7 +9,8 @@ extends Resource
 @export var display_name: String = "Attack"
 ## 보스 씬 Attacks 아래 이 이름의 노드 (Hitbox, Preview 자식)
 @export var rig_name: StringName = &""
-## 손으로 만든 애니메이션 이름. 비우면 Boss가 위 타이밍으로 자동 생성.
+## 애니메이션 이름. 비우면 "attack_<rig_name>". 그 이름의 애니메이션이 없으면 Boss가 타이밍으로 자동 생성.
+## 리그 하나를 여러 패턴이 같이 쓰면 (작살 던지기/뽑기) 패턴마다 다른 이름을 꼭 지정.
 @export var animation_name: StringName = &""
 
 @export_group("Timing (초)")
@@ -20,6 +21,9 @@ extends Resource
 @export var active_end: float = 0.3
 ## 히트박스가 꺼진 뒤 다음 행동까지 (플레이어 반격 틈)
 @export var recovery_time: float = 1.0
+## 여러 번 치는 패턴: 타격 구간들 (x = 시작, y = 끝, z = 피해 배율; 예고 끝 기준 초).
+## 비우면 active_start ~ active_end 한 번. 채우면 active_start/active_end는 무시하고 첫 시작 ~ 마지막 끝을 공격 구간으로 씀.
+@export var active_windows: PackedVector3Array = PackedVector3Array()
 
 @export_group("Hit")
 @export var damage: float = 20.0
@@ -34,6 +38,10 @@ extends Resource
 @export var weight: float = 1.0
 ## 한 번 쓴 뒤 다시 고를 수 있을 때까지 (초)
 @export var cooldown: float = 0.0
+## false면 거리 판정으로 고르지 않음 (다른 패턴의 follow_up 전용)
+@export var selectable: bool = true
+## 이 패턴이 끝나면 (후딜 뒤) 곧바로 이어지는 패턴 (예: 작살 던지기 → 작살 뽑기). 거리·쿨다운 무시
+@export var follow_up: BossAttack
 ## 이 페이즈 범위에서만 사용 (1부터)
 @export var min_phase: int = 1
 @export var max_phase: int = 99
@@ -46,8 +54,35 @@ extends Resource
 
 
 func get_total_time() -> float:
-	return telegraph_time + active_end + recovery_time
+	return telegraph_time + get_active_end() + recovery_time
+
+
+## 타격 구간 목록 (x 시작, y 끝, z 피해 배율)
+func get_windows() -> PackedVector3Array:
+	if active_windows.is_empty():
+		return PackedVector3Array([Vector3(active_start, active_end, 1.0)])
+	return active_windows
+
+
+func get_active_start() -> float:
+	return get_windows()[0].x
+
+
+func get_active_end() -> float:
+	var end: float = 0.0
+	for w: Vector3 in get_windows():
+		end = maxf(end, w.y)
+	return end
+
+
+## 예고 끝 기준 t초가 타격 구간 안인가
+func is_in_window(t: float) -> bool:
+	for w: Vector3 in get_windows():
+		if t >= w.x and t < w.y:
+			return true
+	return false
 
 
 func is_usable(distance: float, phase: int) -> bool:
-	return distance >= min_range and distance <= max_range and phase >= min_phase and phase <= max_phase
+	return (selectable and distance >= min_range and distance <= max_range
+		and phase >= min_phase and phase <= max_phase)

@@ -5,6 +5,8 @@ extends CharacterBody3D
 ##   경직 게이지가 차면 어느 상태든 끊고 GROGGY (추가 피해) → IDLE
 ##   체력 비율이 phase_thresholds 아래로 내려가면 phase_changed
 ## 패턴은 BossAttack 리소스. 히트박스 on/off·미리보기는 AnimationPlayer 트랙으로 (없으면 타이밍으로 자동 생성).
+## 여러 번 치는 패턴은 BossAttack.active_windows, 이어지는 패턴은 follow_up.
+## 투사체처럼 코드가 필요한 패턴은 리그를 BossAttackRig로 — 상태 바뀔 때 훅이 불린다.
 ##
 ## 보스 씬 구성 (이름 고정, unique):
 ##   %HealthComponent, %BodyMesh (발광·피격 플래시), %Attacks/<rig_name>/{Hitbox, Preview}, %AnimationPlayer
@@ -83,6 +85,8 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _body_material: StandardMaterial3D
 var _hurtboxes: Array[Hurtbox] = []
 var _spawn_transform: Transform3D
+var _recovery_extra: float = 0.0
+var _rigs: Array[BossAttackRig] = []
 var _death_tween: Tween
 
 @onready var health: HealthComponent = %HealthComponent
@@ -168,18 +172,26 @@ func _physics_process(delta: float) -> void:
 			velocity = velocity.move_toward(Vector3.ZERO, move_speed * 4.0 * delta)
 			if current_attack.track_target_during_telegraph:
 				_face_target(delta, turn_rate * 1.5)
+			_rig_update(delta)
 			if _state_time >= current_attack.telegraph_time:
 				_set_state(State.ATTACK)
+				_rig_call(&"on_active")
 		State.ATTACK:
-			var lunging: bool = (current_attack.lunge_speed > 0.0
-				and _state_time >= current_attack.active_start and _state_time < current_attack.active_end)
+			var lunging: bool = current_attack.lunge_speed > 0.0 and current_attack.is_in_window(_state_time)
 			velocity = get_forward() * current_attack.lunge_speed if lunging else Vector3.ZERO
-			if _state_time >= current_attack.active_end:
+			_rig_update(delta)
+			if current_attack != null and _state_time >= current_attack.get_active_end():
 				_set_state(State.RECOVERY)
+				_rig_call(&"on_recovery")
 		State.RECOVERY:
 			velocity = velocity.move_toward(Vector3.ZERO, move_speed * 4.0 * delta)
-			if _state_time >= current_attack.recovery_time:
-				_enter_idle()
+			_rig_update(delta)
+			if current_attack != null and _state_time >= current_attack.recovery_time + _recovery_extra:
+				var next: BossAttack = current_attack.follow_up
+				if next != null and target != null:
+					_start_attack(next)
+				else:
+					_enter_idle()
 		State.GROGGY:
 			velocity = velocity.move_toward(Vector3.ZERO, move_speed * 4.0 * delta)
 			if _state_time >= groggy_time:
@@ -230,12 +242,45 @@ func _choose_attack(dist: float) -> BossAttack:
 
 func _start_attack(attack: BossAttack) -> void:
 	current_attack = attack
+	_recovery_extra = 0.0
 	_cooldowns[attack] = attack.cooldown
+	# 리그를 여러 패턴이 같이 쓸 수 있으니 (작살 던지기/뽑기) 시작할 때 이 패턴 값으로
+	var hitbox: Hitbox = get_hitbox(attack)
+	if hitbox != null:
+		hitbox.damage = attack.damage
+		hitbox.stagger = attack.stagger
 	var anim_name: StringName = get_animation_name(attack)
 	anim.stop()
 	anim.play(anim_name)
 	_set_state(State.TELEGRAPH)
+	_rig_call(&"on_telegraph")
 	attack_started.emit(attack)
+
+
+## 현재 패턴의 후딜을 늘림 (작살이 바위에 꽂혀 뽑기 실패 등 — 리그가 부름)
+func extend_recovery(extra: float) -> void:
+	_recovery_extra += maxf(0.0, extra)
+
+
+## 상태 경과 시간 (리그·테스트용)
+func get_state_time() -> float:
+	return _state_time
+
+
+func _get_current_rig() -> BossAttackRig:
+	return get_rig(current_attack) as BossAttackRig if current_attack != null else null
+
+
+func _rig_call(method: StringName) -> void:
+	var rig: BossAttackRig = _get_current_rig()
+	if rig != null:
+		rig.call(method, current_attack)
+
+
+func _rig_update(delta: float) -> void:
+	var rig: BossAttackRig = _get_current_rig()
+	if rig != null:
+		rig.on_update(current_attack, state, _state_time, delta)
 
 
 func _enter_idle() -> void:
@@ -317,13 +362,15 @@ func _end_groggy() -> void:
 
 func _interrupt_attack() -> void:
 	anim.stop()
-	for attack: BossAttack in attacks:
+	for attack: BossAttack in _all_attacks():
 		var hitbox: Hitbox = get_hitbox(attack)
 		if hitbox != null:
 			hitbox.active = false
 		var preview: Node3D = get_preview(attack)
 		if preview != null:
 			preview.visible = false
+	for rig: BossAttackRig in _rigs:
+		rig.on_interrupt()
 	current_attack = null
 
 
@@ -334,10 +381,11 @@ func _interrupt_attack() -> void:
 func _on_hurtbox_hit(damage: float, _source: Node, stagger_amount: float, hurtbox: Hurtbox) -> void:
 	_last_hurtbox = hurtbox
 	_since_last_hit = 0.0
+	var amount: float = stagger_amount * hurtbox.stagger_multiplier
 	if damage * hurtbox.damage_multiplier > 0.0:
-		_pending_stagger += stagger_amount
+		_pending_stagger += amount
 	else:
-		add_stagger(stagger_amount)
+		add_stagger(amount)
 
 
 func _on_health_damaged(amount: float, _source: Node) -> void:
@@ -394,6 +442,9 @@ func reset_fight() -> void:
 	_flash_timer = 0.0
 	_last_hurtbox = null
 	_cooldowns.clear()
+	_recovery_extra = 0.0
+	for rig: BossAttackRig in _rigs:
+		rig.on_reset()
 	if not is_in_group(GROUP_LOCKABLE):
 		add_to_group(GROUP_LOCKABLE)
 	stagger_changed.emit(stagger, stagger_max)
@@ -422,7 +473,12 @@ func _collect_hurtboxes(node: Node) -> void:
 
 
 func _setup_rigs() -> void:
-	for attack: BossAttack in attacks:
+	for child: Node in attacks_root.get_children():
+		var code_rig: BossAttackRig = child as BossAttackRig
+		if code_rig != null:
+			code_rig.setup(self)
+			_rigs.append(code_rig)
+	for attack: BossAttack in _all_attacks():
 		var rig: Node3D = get_rig(attack)
 		if rig == null:
 			push_error("[Boss] %s: Attacks/%s 노드가 없음" % [display_name, attack.rig_name])
@@ -454,7 +510,7 @@ func _build_animations() -> void:
 		lib = AnimationLibrary.new()
 		anim.add_animation_library(&"", lib)
 	var root: Node = anim.get_node(anim.root_node)
-	for attack: BossAttack in attacks:
+	for attack: BossAttack in _all_attacks():
 		var anim_name: StringName = get_animation_name(attack)
 		if anim.has_animation(anim_name):
 			continue
@@ -467,8 +523,20 @@ func _build_animations() -> void:
 			a.track_set_path(tr, NodePath("%s:active" % root.get_path_to(hitbox)))
 			a.value_track_set_update_mode(tr, Animation.UPDATE_DISCRETE)
 			a.track_insert_key(tr, 0.0, false)
-			a.track_insert_key(tr, t0 + attack.active_start, true)
-			a.track_insert_key(tr, t0 + attack.active_end, false)
+			var windows: PackedVector3Array = attack.get_windows()
+			# 타마다 피해 배율이 다르면 damage 트랙도 (예: 3연찌르기 마지막 타가 강함)
+			var dmg_tr: int = -1
+			for w: Vector3 in windows:
+				if not is_equal_approx(w.z, 1.0):
+					dmg_tr = a.add_track(Animation.TYPE_VALUE)
+					a.track_set_path(dmg_tr, NodePath("%s:damage" % root.get_path_to(hitbox)))
+					a.value_track_set_update_mode(dmg_tr, Animation.UPDATE_DISCRETE)
+					break
+			for w: Vector3 in windows:
+				a.track_insert_key(tr, t0 + w.x, true)
+				a.track_insert_key(tr, t0 + w.y, false)
+				if dmg_tr >= 0:
+					a.track_insert_key(dmg_tr, maxf(0.0, t0 + w.x - 0.001), attack.damage * w.z)
 		var preview: Node3D = get_preview(attack)
 		if preview != null:
 			var tr2: int = a.add_track(Animation.TYPE_VALUE)
@@ -477,6 +545,20 @@ func _build_animations() -> void:
 			a.track_insert_key(tr2, 0.0, true)
 			a.track_insert_key(tr2, t0, false)
 		lib.add_animation(anim_name, a)
+
+
+## 패턴 목록 + follow_up으로만 나오는 패턴 (중복 없이)
+func _all_attacks() -> Array[BossAttack]:
+	var out: Array[BossAttack] = []
+	var queue: Array[BossAttack] = attacks.duplicate()
+	while not queue.is_empty():
+		var a: BossAttack = queue.pop_front()
+		if a == null or out.has(a):
+			continue
+		out.append(a)
+		if a.follow_up != null:
+			queue.append(a.follow_up)
+	return out
 
 
 # --- 발광 -------------------------------------------------------------------------

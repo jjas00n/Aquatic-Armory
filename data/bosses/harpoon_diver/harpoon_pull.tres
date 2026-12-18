@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BossAttack" format=3]
+
+[ext_resource type="Script" path="res://scenes/bosses/boss_attack.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+display_name = "작살 뽑기"
+rig_name = &"Harpoon"
+animation_name = &"attack_harpoon_pull"
+telegraph_time = 0.4
+active_start = 0.0
+active_end = 1.1
+recovery_time = 1.2
+damage = 18.0
+stagger = 20.0
+selectable = false
+track_target_during_telegraph = false
