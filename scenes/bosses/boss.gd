@@ -216,18 +216,29 @@ func _update_idle(delta: float) -> void:
 	else:
 		velocity = velocity.move_toward(Vector3.ZERO, move_speed * 3.0 * delta)
 	if _state_time >= _idle_wait:
-		var attack: BossAttack = _choose_attack(dist)
+		var attack: BossAttack = _choose_attack(dist, get_target_angle())
 		if attack != null:
 			_start_attack(attack)
 		else:
 			_idle_wait = _state_time + 0.2  # 쓸 수 있는 패턴이 없으면 조금 더 다가가며 재시도
 
 
-func _choose_attack(dist: float) -> BossAttack:
+## 대상이 정면에서 몇 도 옆에 있나 (수평, 0~180). 대상 없으면 0.
+func get_target_angle() -> float:
+	if target == null:
+		return 0.0
+	var to: Vector3 = (target.global_position - global_position) * Vector3(1, 0, 1)
+	var fwd: Vector3 = get_forward() * Vector3(1, 0, 1)
+	if to.length_squared() < 0.0001 or fwd.length_squared() < 0.0001:
+		return 0.0
+	return rad_to_deg(fwd.angle_to(to))
+
+
+func _choose_attack(dist: float, angle_deg: float = 0.0) -> BossAttack:
 	var total: float = 0.0
 	var candidates: Array[BossAttack] = []
 	for attack: BossAttack in attacks:
-		if attack.is_usable(dist, phase) and _cooldowns.get(attack, 0.0) <= 0.0:
+		if attack.is_usable(dist, phase, angle_deg) and _cooldowns.get(attack, 0.0) <= 0.0:
 			candidates.append(attack)
 			total += attack.weight
 	if candidates.is_empty():

@@ -3,7 +3,7 @@ extends Node
 ## 플레이어 입력 → 부모 Creature의 SwimMotor로 의도 전달.
 ## Creature의 자식으로 둔다.
 ##   마우스 = 시선(yaw/pitch), W = 전진 (위/아래는 고개를 들고 숙여서), A/D = 좌우 선회
-##   Shift = 누르는 동안 대시 (떼면 중단), Space = 회피, S = 후진 수영 (무기 동작 창 안이면 무기 동작)
+##   Shift = 누르는 동안 대시 (떼면 중단, 지금은 dash_enabled = false로 꺼 둠), Space = 회피, S = 후진 수영 (무기 동작 창 안이면 무기 동작)
 ##   좌클릭 = 공격, Q = 특수 — 무기(WeaponBase)가 콤보 규칙을 정함, R = 회복
 ## 피격 경직(motor.is_stunned) 중엔 모든 행동 불가 — 버퍼에 남은 입력은 경직이 풀리면 실행.
 ## 회복 시전 중엔 이동만 (느리게), 공격·회피·대시 불가.
@@ -21,6 +21,8 @@ signal look_changed(yaw: float, pitch: float)
 @export var key_turn_rate_deg: float = 110.0
 ## 입력 버퍼 시간 (초). 아직 회피할 수 없을 때 누른 회피를 이 시간 동안 기억.
 @export var input_buffer_time: float = 0.15
+## Shift 대시 사용 (플레이 테스트: 너무 강해서 일단 끔. 코드·수치는 그대로 남아 있음)
+@export var dash_enabled: bool = false
 ## S 후진 수영 속도 (전진 대비 비율)
 @export var back_swim_ratio: float = 0.5
 ## A/D만 눌러도 앞으로 헤엄치며 돈다 (false면 제자리 선회)
@@ -209,7 +211,7 @@ func _handle_actions(delta: float, turn: float) -> void:
 
 	# 대시: 누르고 있는 동안만. 떼면 중단. 최대 시간으로 끝났으면 다시 눌러야 재시작.
 	# 무기 동작 중엔 시작 안 함 (누른 채로 있으면 동작이 끝난 뒤 시작)
-	if not Input.is_action_pressed(&"dash"):
+	if not dash_enabled or not Input.is_action_pressed(&"dash"):
 		_dash_press_used = false
 		motor.stop_dash()
 	elif not _dash_press_used and not _weapon_busy() and not healing and motor.can_dash():

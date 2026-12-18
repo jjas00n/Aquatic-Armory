@@ -41,7 +41,17 @@ func _initialize() -> void:
 	_check(back_speed > 0.5 and back_speed <= p.data.max_speed * 0.5 + 0.1, "S: 느린 후진 수영 (%.2f m/s)" % back_speed)
 	Input.action_release(&"swim_back")
 
-	# Shift 누르는 동안 대시, 떼면 중단
+	# 기본값: Shift 대시 꺼짐 (플레이 테스트 결정)
+	var ctrl: PlayerController = p.get_node(^"PlayerController") as PlayerController
+	_check(not ctrl.dash_enabled, "Shift 대시 기본 꺼짐")
+	Input.action_press(&"dash")
+	await _physics_frames(5)
+	_check(not m.is_dashing(), "꺼져 있으면 Shift 눌러도 대시 안 함")
+	Input.action_release(&"dash")
+	await _physics_frames(2)
+
+	# 켜면: Shift 누르는 동안 대시, 떼면 중단
+	ctrl.dash_enabled = true
 	Input.action_press(&"dash")
 	await _physics_frames(2)
 	_check(m.is_dashing(), "Shift 누름 → 대시")

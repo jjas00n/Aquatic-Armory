@@ -118,7 +118,8 @@ func _test_lock_on() -> void:
 	_check(rad_to_deg(start_dir.angle_to(end_dir)) > 60.0, "대상 주위로 %.0f도 공전" % rad_to_deg(start_dir.angle_to(end_dir)))
 	await _frames(60)
 
-	# Shift + A: 록온 유지한 채 왼쪽으로 빠르게 공전 (대상 쪽으로 돌진하지 않음)
+	# Shift + A: 록온 유지한 채 왼쪽으로 빠르게 공전 (대상 쪽으로 돌진하지 않음) — 대시는 기본 꺼져 있어 켜고 확인
+	(_player.get_node(^"PlayerController") as PlayerController).dash_enabled = true
 	_player.stamina.set_current(100.0)
 	center = _lock.get_point_position()
 	start_dir = (_player.global_position - center) * Vector3(1, 0, 1)

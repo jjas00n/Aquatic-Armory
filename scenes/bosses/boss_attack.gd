@@ -34,6 +34,9 @@ extends Resource
 ## 대상과의 거리가 이 범위일 때만 선택
 @export var min_range: float = 0.0
 @export var max_range: float = 10.0
+## 대상이 보스 정면에서 몇 도 옆에 있을 때만 선택 (수평 각도, 0 = 정면, 90 = 옆구리, 180 = 등 뒤)
+@export_range(0.0, 180.0) var min_angle_deg: float = 0.0
+@export_range(0.0, 180.0) var max_angle_deg: float = 180.0
 ## 같은 조건이면 가중치 비율로 무작위 선택
 @export var weight: float = 1.0
 ## 한 번 쓴 뒤 다시 고를 수 있을 때까지 (초)
@@ -83,6 +86,8 @@ func is_in_window(t: float) -> bool:
 	return false
 
 
-func is_usable(distance: float, phase: int) -> bool:
+## angle_deg: 보스 정면 기준 대상의 수평 각도 (0~180)
+func is_usable(distance: float, phase: int, angle_deg: float = 0.0) -> bool:
 	return (selectable and distance >= min_range and distance <= max_range
-		and phase >= min_phase and phase <= max_phase)
+		and phase >= min_phase and phase <= max_phase
+		and angle_deg >= min_angle_deg and angle_deg <= max_angle_deg)

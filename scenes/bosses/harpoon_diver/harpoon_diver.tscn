@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://scenes/bosses/boss_attack.gd" id="9_attack"]
 [ext_resource type="Script" path="res://scenes/bosses/harpoon_diver/thrust_rig.gd" id="10_thrust_rig"]
 [ext_resource type="Script" path="res://scenes/bosses/harpoon_diver/harpoon_rig.gd" id="11_harpoon_rig"]
+[ext_resource type="Resource" path="res://data/bosses/harpoon_diver/side_swipe.tres" id="12_swipe"]
+[ext_resource type="Script" path="res://scenes/bosses/harpoon_diver/swipe_rig.gd" id="13_swipe_rig"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_body"]
 radius = 0.45
@@ -122,6 +124,17 @@ size = Vector3(1.4, 1.4, 3.0)
 material = SubResource("Mat_preview")
 size = Vector3(1.4, 1.4, 3.4)
 
+[sub_resource type="BoxShape3D" id="Shape_swipe"]
+size = Vector3(2.8, 1.8, 3.6)
+
+[sub_resource type="BoxMesh" id="Mesh_swipe_active"]
+material = SubResource("Mat_active")
+size = Vector3(2.8, 1.8, 3.6)
+
+[sub_resource type="BoxMesh" id="Mesh_swipe_preview"]
+material = SubResource("Mat_preview")
+size = Vector3(2.8, 1.8, 3.6)
+
 [sub_resource type="BoxShape3D" id="Shape_spear"]
 size = Vector3(0.45, 0.45, 1.8)
 
@@ -151,7 +164,7 @@ rings = 1
 script = ExtResource("1_boss")
 display_name = "작살 어부"
 max_health = 500.0
-attacks = Array[ExtResource("9_attack")]([ExtResource("2_thrust"), ExtResource("3_throw")])
+attacks = Array[ExtResource("9_attack")]([ExtResource("2_thrust"), ExtResource("3_throw"), ExtResource("12_swipe")])
 move_speed = 5.5
 turn_rate = 3.5
 preferred_distance = 6.5
@@ -258,6 +271,50 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.5)
 visible = false
 cast_shadow = 0
 mesh = SubResource("Mesh_thrust_preview")
+
+[node name="Swipe" type="Node3D" parent="Attacks" node_paths=PackedStringArray("held_harpoon")]
+script = ExtResource("13_swipe_rig")
+held_harpoon = NodePath("../../HeldHarpoon")
+
+[node name="Hitbox" type="Area3D" parent="Attacks/Swipe" node_paths=PackedStringArray("debug_visual")]
+script = ExtResource("7_hitbox")
+layer = 7
+target_layer = 5
+debug_visual = NodePath("ActiveMeshes")
+
+[node name="Left" type="CollisionShape3D" parent="Attacks/Swipe/Hitbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0.2)
+shape = SubResource("Shape_swipe")
+
+[node name="Right" type="CollisionShape3D" parent="Attacks/Swipe/Hitbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0.2)
+shape = SubResource("Shape_swipe")
+
+[node name="ActiveMeshes" type="Node3D" parent="Attacks/Swipe/Hitbox"]
+visible = false
+
+[node name="Left" type="MeshInstance3D" parent="Attacks/Swipe/Hitbox/ActiveMeshes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0.2)
+cast_shadow = 0
+mesh = SubResource("Mesh_swipe_active")
+
+[node name="Right" type="MeshInstance3D" parent="Attacks/Swipe/Hitbox/ActiveMeshes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0.2)
+cast_shadow = 0
+mesh = SubResource("Mesh_swipe_active")
+
+[node name="Preview" type="Node3D" parent="Attacks/Swipe"]
+visible = false
+
+[node name="Left" type="MeshInstance3D" parent="Attacks/Swipe/Preview"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 0.2)
+cast_shadow = 0
+mesh = SubResource("Mesh_swipe_preview")
+
+[node name="Right" type="MeshInstance3D" parent="Attacks/Swipe/Preview"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 0.2)
+cast_shadow = 0
+mesh = SubResource("Mesh_swipe_preview")
 
 [node name="Harpoon" type="Node3D" parent="Attacks" node_paths=PackedStringArray("held_harpoon")]
 script = ExtResource("11_harpoon_rig")

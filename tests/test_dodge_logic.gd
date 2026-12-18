@@ -91,6 +91,8 @@ func _test_controller_buffer() -> void:
 	await process_frame
 	await physics_frame
 	var m: SwimMotor = p.motor
+	# Shift 대시는 기본 꺼짐 — 회피↔대시 연계 로직 확인을 위해 켬
+	(p.get_node(^"PlayerController") as PlayerController).dash_enabled = true
 	_check(p.hurtbox.get_collision_layer_value(5), "플레이어 허트박스 = 레이어 5")
 
 	# Space 회피 (W 누른 채 → 앞으로)

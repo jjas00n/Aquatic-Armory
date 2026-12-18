@@ -72,9 +72,9 @@ screenshots/ # 자동 캡처 결과 (git 무시)
 | 액션 | 키 | 비고 |
 |---|---|---|
 | `swim_forward` | W | 전진 (상승·하강은 마우스로 고개를 들고 숙여서) |
-| `swim_back` | S | 예약 (추후 다른 기능) |
+| `swim_back` | S | 느린 후진 수영 · 베기 직후엔 회전 후퇴 (DESIGN 4-1) |
 | `turn_left` / `turn_right` | A / D | 좌우 선회 (돌면서 전진) |
-| `dash` | Shift | 누르는 동안 고속 수영 |
+| `dash` | Shift | 누르는 동안 고속 수영 — **현재 비활성** (`PlayerController.dash_enabled`) |
 | `dodge` | Space | 회피 (무적 프레임) |
 | `attack` | 좌클릭 | |
 | `aim` | 우클릭 | 누르는 동안 1인칭 조준 |

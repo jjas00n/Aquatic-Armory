@@ -15,5 +15,6 @@ min_range = 0.0
 max_range = 8.0
 weight = 1.0
 cooldown = 1.0
+max_angle_deg = 60.0
 track_target_during_telegraph = true
 lunge_speed = 4.0

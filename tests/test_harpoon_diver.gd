@@ -1,7 +1,7 @@
 extends SceneTree
 ## 헤드리스 검증: B1 작살 어부 1페이즈 (DESIGN 7장).
 ##   작살 3연찌르기 (3구간 타이밍·마지막 타 강함) · 작살 던지기 (조준선·직선 비행·명중) → 작살 뽑기 자동 연결
-##   (돌아오는 경로 판정·손으로 회수) · 바위에 꽂힘 → 뽑기 실패 큰 틈 · 산소통 약점 (×1.5, 경직 ×2) · 끊김/재시작
+##   (돌아오는 경로 판정·손으로 회수) · 옆구리 휘두르기 (각도 조건) · 바위에 꽂힘 → 뽑기 실패 큰 틈 · 산소통 약점 (×1.5, 경직 ×2) · 끊김/재시작
 ## 실행: godot --headless --fixed-fps 60 --path . --script res://tests/test_harpoon_diver.gd
 
 const ARENA_SCENE: PackedScene = preload("res://scenes/arenas/shallow_bay.tscn")
@@ -10,6 +10,7 @@ const BOSS_SCENE: PackedScene = preload("res://scenes/bosses/harpoon_diver/harpo
 const THRUST: BossAttack = preload("res://data/bosses/harpoon_diver/thrust_combo.tres")
 const THROW: BossAttack = preload("res://data/bosses/harpoon_diver/harpoon_throw.tres")
 const PULL: BossAttack = preload("res://data/bosses/harpoon_diver/harpoon_pull.tres")
+const SWIPE: BossAttack = preload("res://data/bosses/harpoon_diver/side_swipe.tres")
 const DT: float = 1.0 / 60.0
 
 var _fails: int = 0
@@ -38,6 +39,7 @@ func _initialize() -> void:
 
 	_test_setup()
 	await _test_thrust_combo()
+	await _test_side_swipe()
 	await _test_throw_and_pull()
 	await _test_pull_hits_from_behind()
 	await _test_stuck_in_rock()
@@ -102,6 +104,34 @@ func _test_thrust_combo() -> void:
 	await _wait(func() -> bool: return _player_hits.size() > 0, 4.0)
 	_check(_player_hits.size() > 0 and is_equal_approx(_player_hits[0], 14.0), "찌르기 명중 14")
 	_check(_player.motor.is_stunned(), "맞으면 경직")
+
+
+func _test_side_swipe() -> void:
+	_check(SWIPE.is_usable(3.0, 1, 90.0) and not SWIPE.is_usable(3.0, 1, 10.0) and not SWIPE.is_usable(3.0, 1, 170.0),
+		"휘두르기 = 옆구리(50~140도)만")
+	_check(not SWIPE.is_usable(7.0, 1, 90.0), "휘두르기 = 5.5m 이내")
+	_check(THRUST.is_usable(4.0, 1, 30.0) and not THRUST.is_usable(4.0, 1, 90.0), "3연찌르기 = 정면(60도 이내)")
+	# 보스가 몸을 못 돌리게 하고 옆구리(오른쪽 3m)에 붙음
+	var rate: float = _boss.turn_rate
+	_boss.turn_rate = 0.0
+	await _place(3.0)
+	var side: Vector3 = _boss.global_position + _boss.global_basis.x * 3.0
+	_player.teleport(Transform3D(Basis.looking_at(_boss.global_position - side, Vector3.UP), side))
+	await _wait(func() -> bool: return not _started.is_empty(), 4.0)
+	_check(_started.size() > 0 and _started[0] == SWIPE, "옆구리에 붙으면 휘두르기 (%s)" % [_started[0].display_name if _started.size() > 0 else "없음"])
+	await _frames(2)
+	_check(_boss.get_preview(SWIPE).visible, "예고: 양옆 범위 표시")
+	await _wait(func() -> bool: return _player_hits.size() > 0, 2.0)
+	_check(_player_hits.size() > 0 and is_equal_approx(_player_hits[0], 12.0), "휘두르기 명중 12")
+	var out: Vector3 = (_player.global_position - _boss.global_position).normalized()
+	_check(_player.velocity.dot(out) > 5.0, "옆으로 밀려남 (%.1f m/s)" % _player.velocity.dot(out))
+	# 왼쪽도
+	await _place(3.0)
+	side = _boss.global_position - _boss.global_basis.x * 3.0
+	_player.teleport(Transform3D(Basis.looking_at(_boss.global_position - side, Vector3.UP), side))
+	await _wait(func() -> bool: return _player_hits.size() > 0, 4.0)
+	_check(_started.size() > 0 and _started[0] == SWIPE and _player_hits.size() > 0, "왼쪽 옆구리도 휘두르기 명중")
+	_boss.turn_rate = rate
 
 
 func _test_throw_and_pull() -> void:
