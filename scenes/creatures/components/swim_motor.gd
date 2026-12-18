@@ -101,8 +101,9 @@ func start_dash() -> bool:
 	_creature.stamina.try_consume(data.dash_stamina_cost)
 	_dashing = true
 	_dash_time = 0.0
-	# 시작 방향은 시선 기준 (몸통이 아직 덜 돌았어도 보는 쪽으로 튀어나감)
-	_creature.velocity = get_look_forward() * data.dash_speed
+	# 시작 방향: 옆 입력(록온 공전)이 있으면 그쪽, 아니면 시선 기준 (몸통이 덜 돌았어도 보는 쪽으로)
+	var side: Vector3 = _get_strafe_direction()
+	_creature.velocity = (side if side != Vector3.ZERO else get_look_forward()) * data.dash_speed
 	dash_started.emit()
 	return true
 
@@ -241,10 +242,22 @@ func _update_dash(delta: float) -> void:
 	var data: CreatureData = _creature.data
 	_dash_time += delta
 	_creature.stamina.drain(data.dash_stamina_drain * delta)
-	# 대시 중에는 몸통 정면으로 최고 대시 속도 유지 → 선회로 방향 조절 가능
-	_creature.velocity = -_creature.global_basis.z * data.dash_speed
+	# 대시 중에는 최고 대시 속도 유지. 평소엔 몸통 정면 → 선회로 방향 조절.
+	# 옆 입력(록온 중 A/D)이 있으면 입력 방향으로 → 몸은 대상을 보고 있으니 대상 주위를 빠르게 공전.
+	var side: Vector3 = _get_strafe_direction()
+	_creature.velocity = (side if side != Vector3.ZERO else -_creature.global_basis.z) * data.dash_speed
 	if _dash_time >= data.dash_max_duration or _creature.stamina.current <= 0.0:
 		stop_dash()
+
+
+## move_input에 옆(x) 성분이 있을 때 그 입력 방향 (월드, 정규화). 없으면 ZERO.
+## 평소 A/D는 선회라 x = 0 → 대시는 정면 그대로. 록온 중 A/D는 x = ±1 (공전).
+func _get_strafe_direction() -> Vector3:
+	if absf(move_input.x) < 0.01:
+		return Vector3.ZERO
+	var b: Basis = _creature.global_basis
+	var dir: Vector3 = b.x * move_input.x + Vector3.UP * move_input.y - b.z * move_input.z
+	return dir.normalized() if dir.length_squared() > 0.0001 else Vector3.ZERO
 
 
 func _update_swim(intent: Vector3, delta: float) -> void:
